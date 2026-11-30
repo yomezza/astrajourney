@@ -69,3 +69,20 @@ test("admin service cards show connectivity, centered names and outlined status 
     false,
   );
 });
+
+test("wheel over an embedded admin section scrolls the outer panel", async (t) => {
+  const g = await game(t, { signedIn: true, role: "admin" });
+  g.data["admin/services"] = {
+    checked_at: new Date().toISOString(),
+    services: Array.from({length: 24}, (_, index) => ({
+      id: `service-${index}`, name: `Служба ${index}`, status: "ready", info: [],
+    })),
+  };
+  await g.ready();
+  await g.page.locator("#admin-menu").click();
+  const content = g.page.locator("#window-administration > .module-content");
+  const card = content.locator("#window-services .service-card").first();
+  await card.hover();
+  await g.page.mouse.wheel(0, 500);
+  await g.page.waitForFunction(el => el.scrollTop > 0, await content.elementHandle(), {timeout: 2000});
+});
