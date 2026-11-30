@@ -1,0 +1,25 @@
+.login-layout { width: min(710px,calc(100% - 32px)); margin: clamp(30px, 10vh, 110px) auto; }
+.login-intro { padding-block: 12px 24px; }
+.login-intro img { width: 46px; height: 46px; }
+.login-intro h1 { font-size: clamp(32px,7vw,49px); margin-bottom: 5px; }
+.login-intro p { color: #b5cbd8; max-width: 52ch; }
+.login-card { border: 1px solid var(--matrix-frame); background: var(--panel); padding: 14px; margin-bottom: 9px; }
+.login-card h2 { margin-bottom: 10px; }
+.profile-grid { display: grid; grid-template-columns: repeat(auto-fit,minmax(140px,1fr)); gap: 6px; }
+.profile-grid button { display: grid; text-align: left; padding: 8px; }
+.profile-grid span { color: #b4cbd7; font-size: 11px; }
+.briefing,.overview-job { display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 6px; }
+.briefing { padding-bottom: 8px; }
+.briefing h2 { font-size: 20px; margin-bottom: 5px; overflow-wrap: anywhere; }
+.briefing > strong { color: var(--accent); }
+.overview-job { border-bottom: 1px solid var(--line); padding: 6px 0; }
+.overview-job .job { flex: 1 1 160px; }
+.restriction { color: #efbf8f; margin: 5px 0; }
+.galaxy-account button { white-space: nowrap; }
+dialog { color: var(--text); background: var(--panel); border: 1px solid var(--matrix-frame); max-width: min(440px,calc(100% - 22px)); }
+dialog::backdrop { background: #0a111bc9; }
+dialog p { margin: 11px 0 18px; }
+textarea { font: inherit; color: inherit; border: 1px solid #425966; background: #101b24; padding: 5px; width: min(365px,62vw); resize: vertical; }
+.chat-rows { list-style: none; padding: 0; max-height: 340px; overflow-y: auto; }
+.chat-rows li { padding: 6px 0; border-bottom: 1px solid var(--line); overflow-wrap: anywhere; }
+.chat-rows li p { margin-bottom: 4px; white-space: pre-wrap; }
