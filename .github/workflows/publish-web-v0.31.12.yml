@@ -1,0 +1,40 @@
+name: Publish MATRIX × STUDIO Web v0.31.12
+
+on:
+  push:
+    branches: [chore/publish-web-v0.31.12]
+
+permissions:
+  contents: write
+
+concurrency:
+  group: publish-web-v0.31.12
+
+jobs:
+  release:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 2
+      - uses: actions/setup-go@v5
+        with:
+          go-version-file: go.mod
+      - name: Verify and publish Web assets
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          tag=v0.31.12
+          source_commit=$(git rev-parse HEAD^)
+          out="$RUNNER_TEMP/matrix-web"
+          go run ./cmd/astra-web-assets -root web -tag "$tag" -out "$out"
+          python3 scripts/verify-web-release.py "$tag" --directory "$out"
+          archive="$out/astra-journey-web-80fde3febec05e6cc8d788b9ab778545d432781f960af063a28edc52572b285e.zip"
+          printf '%s  %s\n' 8341d11a1c4d9858f1db4e80d94ae2aa80ebc2a5cc52e0ed55f09f04e2dfc9c8 "$archive" | sha256sum --check
+          printf '%s\n' 'Исправлена прокрутка колёсиком в панели администратора.' > "$RUNNER_TEMP/release-notes.md"
+          gh release create "$tag" "$archive" "$out/astra-journey-web.json" \
+            --target "$source_commit" --latest=false --title 'MATRIX × STUDIO Web v0.31.12' \
+            --notes-file "$RUNNER_TEMP/release-notes.md"
+          gh release view "$tag" --json isDraft,assets \
+            --jq 'if (.isDraft or ([.assets[].name] | sort) != ["astra-journey-web-80fde3febec05e6cc8d788b9ab778545d432781f960af063a28edc52572b285e.zip", "astra-journey-web.json"]) then error("Unexpected release assets") else .assets[].name end'
