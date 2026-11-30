@@ -478,6 +478,7 @@ body:has(#game:not([hidden])) #sidebar:not(.collapsed) .sidebar-title { justify-
 .administration-outlet > .admin-embedded > .module-content {
   display: block;
   min-width: 0;
+  overscroll-behavior: auto;
 }
 @media (max-width: 700px) {
   #window-administration .administration-layout { grid-template-columns: minmax(0, 1fr); }
