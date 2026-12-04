@@ -1,0 +1,47 @@
+{
+  "tag": "v0.31.14",
+  "builds": [
+    {
+      "file": "astra-journey-v0.31.14-linux-amd64",
+      "service": "cosmos",
+      "goos": "linux",
+      "goarch": "amd64",
+      "goamd64": "v1",
+      "cgo_enabled": false,
+      "source_ref": "HEAD",
+      "source_commit": "0e1164faa2f2fdf0938266d274e62960b595e9f6",
+      "source_dirty": false,
+      "compiler": "go version go1.26.0 linux/amd64",
+      "build_label": "v0.31.14",
+      "sha256": "86e9344a23eda8d6fb15856576ccc016bdf819705818588c9433777a238bf96f"
+    },
+    {
+      "file": "astra-journey-planet-v0.31.14-linux-amd64",
+      "service": "planet",
+      "goos": "linux",
+      "goarch": "amd64",
+      "goamd64": "v1",
+      "cgo_enabled": false,
+      "source_ref": "HEAD",
+      "source_commit": "0e1164faa2f2fdf0938266d274e62960b595e9f6",
+      "source_dirty": false,
+      "compiler": "go version go1.26.0 linux/amd64",
+      "build_label": "v0.31.14",
+      "sha256": "a097d2d92eca71ebcce077d307e4ee8d7a602ffb7ef17682f61b0d89b862e428"
+    },
+    {
+      "file": "astra-journey-chat-v0.31.14-linux-amd64",
+      "service": "chat",
+      "goos": "linux",
+      "goarch": "amd64",
+      "goamd64": "v1",
+      "cgo_enabled": false,
+      "source_ref": "HEAD",
+      "source_commit": "0e1164faa2f2fdf0938266d274e62960b595e9f6",
+      "source_dirty": false,
+      "compiler": "go version go1.26.0 linux/amd64",
+      "build_label": "v0.31.14",
+      "sha256": "b5a64dd4f660b49f88e14b6422b074b31734f708789ccafbb5bb595e51184ddf"
+    }
+  ]
+}
