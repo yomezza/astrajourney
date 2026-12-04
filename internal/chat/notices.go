@@ -11,6 +11,9 @@ func chatNotice(ctx context.Context, tx pgx.Tx, target int64, kind, reference, m
 	if target == 0 {
 		return nil
 	}
+	if data == nil {
+		data = map[string]any{}
+	}
 	payload, err := json.Marshal(data)
 	if err != nil {
 		return err
