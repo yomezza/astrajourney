@@ -83,7 +83,8 @@ func TestNotificationCoverage3114(t *testing.T) {
 	f.exec("UPDATE users SET credits=1000 WHERE id=$1", bid)
 	order := f.integer(`INSERT INTO sell_orders(seller,star,station,resource,quantity,price)
 		VALUES($1,1,'station','iron',4,10) RETURNING id`, uid)
-	f.cmd(buyer, map[string]any{"action": "order_buy", "id": order, "quantity": 2}, 200)
+	f.cmd(buyer, map[string]any{"action": "order_buy", "id": order, "quantity": 1}, 200)
+	f.cmd(buyer, map[string]any{"action": "order_buy", "id": order, "quantity": 1}, 200)
 	f.cmd(buyer, map[string]any{"action": "order_buy", "id": order, "quantity": 2}, 200)
 	if got := f.integer(`SELECT count(*) FROM notifications WHERE user_id=$1 AND kind='market_sale'`, uid); got != 2 {
 		t.Fatalf("sales = %d", got)

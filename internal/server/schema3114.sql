@@ -76,8 +76,31 @@ BEGIN
   IF NEW.quantity < OLD.quantity AND current_setting('cosmos.reason',true)='order_buy' THEN
    body := jsonb_build_object('order',NEW.id,'quantity',OLD.quantity-NEW.quantity,'remaining',NEW.quantity,
     'resource',NEW.resource,'star',NEW.star,'station',NEW.station,'credited',(OLD.quantity-NEW.quantity)*NEW.price);
-   PERFORM aj_notice(NEW.seller,'market_sale',NEW.id::text||':'||NEW.quantity,'success',
-    format('Ордер №%s: продано %s, начислено %s кр. Остаток %s',NEW.id,OLD.quantity-NEW.quantity,(OLD.quantity-NEW.quantity)*NEW.price,NEW.quantity),body);
+   label := format('Ордер №%s: продано %s, начислено %s кр. Остаток %s',NEW.id,OLD.quantity-NEW.quantity,(OLD.quantity-NEW.quantity)*NEW.price,NEW.quantity);
+   IF NEW.quantity=0 THEN
+    PERFORM aj_notice(NEW.seller,'market_sale',NEW.id::text||':0','success',label,body);
+   ELSE
+    -- The order row already serializes fills. Use an individual receipt for
+    -- each fill and fold it into an unread digest for the same order.
+    WITH claimed AS (
+     INSERT INTO notification_receipts(user_id,kind,event_key)
+     SELECT id,'market_sale',NEW.id::text||':'||NEW.quantity FROM users WHERE id=NEW.seller AND NOT is_bot
+     ON CONFLICT DO NOTHING RETURNING user_id
+    ), existing AS (
+     SELECT n.id,n.user_id,(n.data->>'quantity')::bigint+(OLD.quantity-NEW.quantity) AS quantity,
+      (n.data->>'credited')::bigint+(OLD.quantity-NEW.quantity)*NEW.price AS credited
+     FROM notifications n JOIN claimed c ON c.user_id=n.user_id WHERE n.kind='market_sale' AND NOT n.seen
+       AND n.data->>'order'=NEW.id::text AND (n.data->>'remaining')::int>0 AND n.created_at>now()-interval '30 minutes'
+     ORDER BY n.id DESC LIMIT 1
+    ), revised AS (
+     UPDATE notifications n SET data=body||jsonb_build_object('quantity', e.quantity,'credited',e.credited),
+      message=format('Ордер №%s: продано %s, начислено %s кр. Остаток %s',NEW.id,e.quantity,e.credited,NEW.quantity)
+     FROM existing e WHERE n.id=e.id AND NOT n.seen RETURNING n.user_id
+    )
+    INSERT INTO notifications(user_id,kind,level,message,data)
+    SELECT user_id,'market_sale','success',label,body FROM claimed
+    WHERE NOT EXISTS(SELECT 1 FROM revised);
+   END IF;
   END IF;
  WHEN 'company_requests' THEN
   body := jsonb_build_object('request',NEW.id,'company',NEW.company_id,'applicant',NEW.user_id);
