@@ -1,0 +1,47 @@
+<!doctype html>
+<html lang="ru">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="color-scheme" content="dark">
+  <meta http-equiv="Content-Security-Policy" content="default-src 'self' file:; connect-src 'none'; script-src 'self' file:; style-src 'self' file: 'unsafe-inline'; img-src 'self' file: data:; object-src 'none'; base-uri 'none'">
+  <title>Astra Journey · UI Component Playground</title>
+  <link rel="icon" href="assets/icons/favicon.svg" type="image/svg+xml">
+  <link rel="stylesheet" href="css/tokens.css">
+  <link rel="stylesheet" href="css/playground.css">
+  <link rel="stylesheet" href="css/components/original.css">
+  <link rel="stylesheet" href="css/components/demos.css">
+  <script defer src="js/catalog-data.js"></script>
+  <script defer src="js/helpers.js"></script>
+  <script defer src="js/components/tables.js"></script>
+  <script defer src="js/components/controls.js"></script>
+  <script defer src="js/components/objects.js"></script>
+  <script defer src="js/components/panels.js"></script>
+  <script defer src="js/registry.js"></script>
+  <script defer src="js/playground.js"></script>
+</head>
+<body>
+  <a class="skip" href="#workbench">К образцам</a>
+  <header class="mast">
+    <div class="brand"><img src="assets/icons/favicon.svg" alt="" width="24" height="24">
+      <strong>ASTRA JOURNEY</strong><span>UI Component Playground</span></div>
+    <div class="mast-actions">
+      <button id="catalog-toggle" class="quiet mobile-only" type="button" aria-controls="catalog" aria-expanded="false">Каталог</button>
+      <button id="favorites" class="quiet" type="button" aria-pressed="false"></button>
+    </div>
+  </header>
+  <div class="layout">
+    <aside id="catalog" class="catalog" aria-label="Каталог компонентов">
+      <div class="catalog-top">
+        <h2>Компоненты</h2>
+        <label class="catalog-search"><span class="sr-only">Поиск компонентов</span>
+          <span data-icon="search" aria-hidden="true"></span><input id="catalog-query" type="search" placeholder="Поиск или ID" autocomplete="off"></label>
+      </div>
+      <nav id="categories" aria-label="Категории компонентов"></nav>
+    </aside>
+    <main id="workbench" tabindex="-1"></main>
+  </div>
+  <div id="toast" role="status" aria-live="polite"></div>
+  <noscript>Включите JavaScript, чтобы открыть библиотеку компонентов.</noscript>
+</body>
+</html>

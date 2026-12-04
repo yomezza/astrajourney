@@ -1,0 +1,31 @@
+/* Scoped samples from web/styles/terminal.css and web/styles/matrix-interface.css. */
+.original { --matrix-frame:#405867;--matrix-bar:#182e3b;--matrix-row:#192630;--matrix-field:#101c26; }
+.original .table-wrap { max-width:100%;overflow-x:auto;border:1px solid var(--matrix-frame);border-radius:0; }
+.original table { width:100%;border-collapse:collapse;white-space:normal;table-layout:auto;text-align:left; }
+.original th,.original td { padding:8px 10px;vertical-align:middle;font-size:12px;border-bottom:1px solid #344958; }
+.original th { background:var(--matrix-bar);color:#b4cbd7;position:sticky;top:0;z-index:1;font:10px var(--mono);letter-spacing:.3px; }
+.original :is(td,th):nth-child(n+3) { text-align:right;font-family:var(--mono);font-variant-numeric:tabular-nums; }
+.original tbody tr:nth-child(odd) { background-color:var(--matrix-row); }
+.original tr:hover td { background:#1b2a36; }
+.original details { margin:8px 0; }
+.original summary { font-size:12px;cursor:pointer; }
+.original details p { font-size:11px; }
+.original .inline-controls { display:flex;justify-content:flex-end;gap:6px;flex-wrap:wrap; }
+.original .game-button,.menu-layer.original button {
+  min-height:var(--action-height);padding:var(--action-pad-y) var(--action-pad-x);
+  color:#d5e5ee;background:var(--action-bg);border:1px solid var(--action-border);border-radius:var(--action-radius);
+  font-size:var(--font-control);line-height:var(--line-control);
+}
+.original .table-wrap .game-button { min-height:28px;padding:4px 7px; }
+.original .game-button:hover:not(:disabled) { background:var(--action-hover-bg);border-color:var(--action-hover-border); }
+.original .game-button:active:not(:disabled) { background:#13252f; }
+.original .game-button.primary-action { background:#503b2b;border-color:#a4774d;color:#f8cc9c; }
+.original .game-button.danger-action { color:#e7a091;border-color:#8e564a; }
+.original .game-button[aria-pressed=true] { color:#f1bf89;border-color:#9c724e; }
+.original input:not([type=radio],[type=checkbox],[type=range]),.original select { border-radius:0;border-color:var(--matrix-frame);background:var(--matrix-field); }
+.original .ledger-income { color:#7bd9a2; }
+.original .ledger-expense { color:#f08a8a; }
+.original .ledger-neutral { color:inherit; }
+.menu-layer.original { background:#1c2a38;border-color:#526b80;padding:5px;border-radius:0; }
+.menu-layer.original button { text-align:left;min-height:30px;padding:7px 9px;background:transparent;border:0; }
+.menu-layer.original button:hover:not(:disabled),.menu-layer.original button:focus-visible { background:#314457;color:var(--accent); }
