@@ -148,7 +148,7 @@ func TestCommunityIdeas(t *testing.T) {
 		db.Close()
 		status := f.req(nil, "GET", "/api/server-status", nil, 200)
 		var release struct{ Version string }
-		if err := json.Unmarshal(status.Body.Bytes(), &release); err != nil || release.Version != "0.31.10" {
+		if err := json.Unmarshal(status.Body.Bytes(), &release); err != nil || release.Version != "0.31.14" {
 			t.Fatalf("unexpected version after migration: %s", status.Body)
 		}
 	}

@@ -109,7 +109,7 @@ func (a *Service) NavigationCommand(ctx context.Context, tx pgx.Tx, u account.Us
 			}
 		}
 		raw, _ := json.Marshal(clean)
-		if _, err := tx.Exec(ctx, `UPDATE ships SET waypoints=$2,reserved_fuel=$3 WHERE id=$1`, s.ID, raw, total); err != nil {
+		if _, err := tx.Exec(ctx, `UPDATE ships SET waypoints=$2,reserved_fuel=$3,route_problem='',route_problem_at=NULL WHERE id=$1`, s.ID, raw, total); err != nil {
 			return true, err
 		}
 		if in.Action == "explore" {
@@ -125,7 +125,7 @@ func (a *Service) NavigationCommand(ctx context.Context, tx pgx.Tx, u account.Us
 		}
 		return true, nil
 	case "cancel_route":
-		_, err := tx.Exec(ctx, `UPDATE ships SET waypoints='[]',reserved_fuel=0 WHERE id=$1`, s.ID)
+		_, err := tx.Exec(ctx, `UPDATE ships SET waypoints='[]',reserved_fuel=0,route_problem='',route_problem_at=NULL WHERE id=$1`, s.ID)
 		return true, err
 	case "rescue":
 		if err := fleet.Idle(ctx, tx, *s); err != nil {
@@ -162,7 +162,7 @@ func (a *Service) NavigationCommand(ctx context.Context, tx pgx.Tx, u account.Us
 			return true, errors.New("Недостаточно кредитов")
 		}
 		route, _ := json.Marshal(path)
-		_, err = tx.Exec(ctx, `UPDATE ships SET destination=$2,departure=now(),arrival=now()+interval '30 seconds',travel_path=$3,waypoints='[]',reserved_fuel=0,fuel=GREATEST(fuel,10) WHERE id=$1`, s.ID, target, route)
+		_, err = tx.Exec(ctx, `UPDATE ships SET destination=$2,departure=now(),arrival=now()+interval '30 seconds',travel_path=$3,waypoints='[]',reserved_fuel=0,fuel=GREATEST(fuel,10),route_problem='',route_problem_at=NULL,arrival_notice='rescue',arrival_notice_cost=$4 WHERE id=$1`, s.ID, target, route, settings.RescueCost)
 		return true, err
 	case "buy_ship":
 		return true, fleet.BuyShip(ctx, tx, u, *s, in)

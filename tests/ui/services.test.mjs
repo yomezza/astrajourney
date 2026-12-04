@@ -24,7 +24,6 @@ test("admin service cards show connectivity, centered names and outlined status 
   };
   await g.ready();
   await g.page.locator("#admin-menu").click();
-  await g.page.locator('#window-administration [data-open="services"]').click();
   const root = g.page.locator("#window-services");
   await root.locator(".service-card").nth(1).waitFor();
   assert.equal(await root.locator(".service-card").count(), 2);
@@ -53,13 +52,37 @@ test("admin service cards show connectivity, centered names and outlined status 
       .evaluate((el) => getComputedStyle(el).textAlign),
     "center",
   );
-  await g.page.locator("#admin-menu").click();
+  assert.equal(await root.locator("xpath=..").getAttribute("class"), "administration-outlet");
+  assert.deepEqual(await g.page.evaluate(() => window.__testApp.Modules.openWindows().map(window => window.id)), ["administration"]);
   if (process.env.SERVICES_TEST_SCREENSHOT)
     await root.screenshot({ path: process.env.SERVICES_TEST_SCREENSHOT });
-  await g.page.evaluate(() => window.__testApp.Modules.close("services"));
+  const admin = g.page.locator("#window-administration");
+  await admin.getByRole("button", {name:"Пользователи", exact:true}).click();
+  await admin.locator("#window-users #user-search").waitFor();
+  assert.equal(await root.isVisible(), false);
+  await g.page.evaluate(() => window.__testApp.Modules.open("services"));
+  await admin.locator("#window-services .service-card").first().waitFor();
+  await admin.locator(":scope > .module-titlebar").getByRole("button", {name:"Закрыть", exact:true}).click();
   assert.equal(await root.isVisible(), false);
   assert.equal(
     g.requests.some((r) => r.method === "POST"),
     false,
   );
+});
+
+test("wheel over an embedded admin section scrolls the outer panel", async (t) => {
+  const g = await game(t, { signedIn: true, role: "admin" });
+  g.data["admin/services"] = {
+    checked_at: new Date().toISOString(),
+    services: Array.from({length: 24}, (_, index) => ({
+      id: `service-${index}`, name: `Служба ${index}`, status: "ready", info: [],
+    })),
+  };
+  await g.ready();
+  await g.page.locator("#admin-menu").click();
+  const content = g.page.locator("#window-administration > .module-content");
+  const card = content.locator("#window-services .service-card").first();
+  await card.hover();
+  await g.page.mouse.wheel(0, 500);
+  await g.page.waitForFunction(el => el.scrollTop > 0, await content.elementHandle(), {timeout: 2000});
 });

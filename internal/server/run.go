@@ -86,6 +86,12 @@ func Run(ctx context.Context) error {
 		}
 	}()
 	var workers sync.WaitGroup
+	workers.Add(1)
+	go func() {
+		defer workers.Done()
+		a.Notifications.RunReminders(run)
+	}()
+
 	if a.nats != nil {
 		workers.Add(1)
 		go func() {

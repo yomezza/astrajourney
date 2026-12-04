@@ -8,26 +8,8 @@ const tr = (s) => I18n.t(s),
   read = (key, value) => Preferences.read(key, value);
 export function initNavigation() {
   initAdministration();
-  const maps = document.getElementById("maps-navigation");
-  maps.open = read("maps-navigation-open", false) === true;
-  maps.addEventListener("toggle", () => {
-    try {
-      Preferences.write("maps-navigation-open", maps.open);
-    } catch {}
-  });
-  maps.querySelector("summary").onclick = (event) => {
-    event.preventDefault();
-    maps.open = !maps.open;
-    try {
-      Preferences.write("maps-navigation-open", maps.open);
-    } catch {}
-  };
-  document.getElementById("current-system-map").onclick = () => {
-    Modules.open("galaxy");
-    window.dispatchEvent(new Event("showcurrentsystem"));
-  };
+  Modules.createPage("galaxy", document.getElementById("pilot-outlet"));
   for (const [id, title, w, h] of [
-    ["galaxy", "Галактическая карта", 1280, 800],
     ["ship", "Корабль", 860, 660],
     ["cargo", "Трюм", 360, 590],
     ["research", "Добыча", 1000, 660],
@@ -48,8 +30,7 @@ export function initNavigation() {
     ["portal", "Портал Эдема", 700, 560],
   ])
     Modules.create(id, title, w, h, {
-      private: id !== "galaxy" && id !== "settings",
-      avoidSidebar: id === "galaxy",
+      private: id !== "settings",
       minContentWidth: id === "notifications" ? 300 : undefined,
       audience: [
         "users",
@@ -107,7 +88,7 @@ export function initNavigation() {
     Modules.refreshTitles();
   });
   document.addEventListener("click", (e) => {
-    const b = e.target.closest("[data-open]");
+    const b = e.target.closest("[data-open]:not([data-pilot-section])");
     if (b) {
       Modules.open(b.dataset.open);
       if (b.dataset.open === "galaxy")

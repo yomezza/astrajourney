@@ -2,8 +2,9 @@ import { createCartography } from "./cartography.js";
 import { sceneLoop } from "../../core/scene-loop.js";
 import { openPlanet } from "../planet/loader.js";
 import { adminPlanetSurface } from "../planet/loader.js";
+import { assetURL } from "../../core/assets.js";
 import { Preferences } from "../../core/preferences.js";
-import { objectHologram } from "../objects/presentation.js";
+import { objectHologram, objectModel } from "../objects/presentation.js";
 import { shipName } from "../fleet/presentation.js";
 import { systems } from "../navigation/pickers.js";
 import {
@@ -31,11 +32,11 @@ export function initGalaxy() {
   const cartography = createCartography();
   const atlasHeader = e("div", undefined, "atlas-header"),
     atlasIdentity = e("div", undefined, "atlas-identity"),
-    atlasTitle = e("h2"), atlasSubtitle = e("p"),
+    atlasTitle = e("h1"), atlasSubtitle = e("p"),
     atlasModes = e("div", undefined, "atlas-modes"),
     galaxyMode = UI.button("Галактика", () => showGalaxy()),
     systemMode = UI.button("Карта текущей системы", () => openSystem(Session.data.expedition.ship.star));
-  atlasIdentity.append(atlasTitle, atlasSubtitle);
+  atlasIdentity.append(atlasSubtitle, atlasTitle);
   atlasModes.append(galaxyMode, systemMode);
   atlasHeader.append(atlasIdentity, atlasModes);
   root.append(atlasHeader);
@@ -141,6 +142,11 @@ export function initGalaxy() {
     if (display.open) syncFilters();
   });
   const body = e("div", undefined, "map-workspace"),
+    mapPanel = e("section", undefined, "pilot-map-panel"),
+    panelHead = e("div", undefined, "pilot-map-panel-head"),
+    mapCards = e("aside", undefined, "pilot-map-details"),
+    panelLabel = e("h2"),
+    footer = e("div", undefined, "pilot-map-footer"),
     view = e("div", undefined, "map-canvas-wrap"),
     canvas = e("canvas"),
     side = e("aside", undefined, "map-inspector"),
@@ -174,18 +180,37 @@ export function initGalaxy() {
   mapLegend();
   window.addEventListener("languagechange", mapLegend);
   const atlasDock = e("section", undefined, "atlas-selection"),
-    selectionCopy = e("div"), selectionTitle = e("strong"), selectionMeta = e("span"),
+    selectionLabel = e("h2", undefined, "pilot-selection-label"),
+    selectionImage = e("img", undefined, "pilot-selection-image"),
+    selectionCopy = e("div", undefined, "pilot-selection-copy"),
+    selectionActions = e("div", undefined, "pilot-selection-actions"),
+    selectionTitle = e("h3"), selectionMeta = e("p"),
     selectionOpen = UI.button("Открыть систему", () => openSystem(selected)),
-    selectionRoute = UI.button("Маршрут", () => { panelTab = "route"; body.classList.remove("inspector-hidden"); routePanel(); draw(); }),
+    selectionRoute = UI.button("Маршрут", () => {
+      panelTab = "route";
+      body.classList.remove("inspector-hidden");
+      routePanel();
+      draw();
+      side.scrollIntoView({ block: "nearest" });
+    }),
     atlasStatus = e("div", undefined, "atlas-status"),
     statusScale = e("span"), statusContext = e("span"),
     atlasBadge = e("div", undefined, "atlas-badge");
+  selectionImage.alt = "";
+  selectionImage.decoding = "async";
+  selectionImage.loading = "lazy";
+  selectionImage.hidden = true;
   selectionCopy.append(selectionTitle, selectionMeta);
-  atlasDock.append(selectionCopy, selectionOpen, selectionRoute);
+  selectionActions.append(selectionOpen, selectionRoute);
+  atlasDock.append(selectionLabel, selectionImage, selectionCopy, selectionActions);
   atlasStatus.append(statusContext, statusScale);
-  view.append(canvas, tools, legend, atlasDock, atlasBadge);
-  body.append(view, side);
-  root.append(top, body, atlasStatus);
+  panelHead.append(panelLabel, tools);
+  view.append(canvas);
+  footer.append(legend, atlasBadge, atlasStatus);
+  mapPanel.append(panelHead, view, top, footer);
+  mapCards.append(atlasDock, side);
+  body.append(mapPanel, mapCards);
+  root.append(body);
   const ctx = canvas.getContext("2d");
   const summary = e("div", undefined, "map-system-summary");
   summary.id = "map-system-summary";
@@ -755,7 +780,12 @@ export function initGalaxy() {
     put(atlasSubtitle, tr(systemView ? "Звёздная система" : "Галактическая карта") + " / " + tr(systemView ? local.region : "Навигация"));
     galaxyMode.setAttribute("aria-pressed", String(!systemView));
     systemMode.setAttribute("aria-pressed", String(!!systemView));
+    put(panelLabel, tr(systemView ? "Орбитальная карта" : "Галактическая карта"));
+    put(selectionLabel, tr(systemView ? "Выбранный объект" : "Выбранная система"));
     put(selectionTitle, object?.name || star?.name || "—");
+    const artwork = star && assetURL("/" + objectModel(object || { kind: "Звезда" }, star));
+    selectionImage.hidden = !artwork;
+    if (artwork && selectionImage.getAttribute("src") !== artwork) selectionImage.src = artwork;
     put(selectionMeta, object ? tr(object.kind) : star ? tr("Класс звезды") + " " + star.class + " · " + tr(Game.known(star.id) ? "Система исследована" : "Неизвестная система") : "");
     selectionOpen.hidden = !!systemView;
     put(atlasBadge, systemView ? tr("Объекты") + " / " + local.sites.length : tr("Системы") + " / " + Format.number(atlasStars.length));

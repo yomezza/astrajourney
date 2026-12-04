@@ -198,6 +198,9 @@ func (a *Service) CorporationCommand(ctx context.Context, tx pgx.Tx, u account.U
 		} else if installed {
 			return true, chatintegration.RequestCompany(ctx, tx, cid)
 		}
+		if err = notifyDissolved(ctx, tx, cid, u.ID, balance); err != nil {
+			return true, err
+		}
 		if err = wallet.Credit(ctx, tx, u.ID, balance); err != nil {
 			return true, err
 		}
@@ -225,10 +228,12 @@ func (a *Service) CorporationCommand(ctx context.Context, tx pgx.Tx, u account.U
 		if err = tx.QueryRow(ctx, `SELECT id FROM users WHERE (username=$1 OR id::text=$1) AND NOT is_bot`, in.Name).Scan(&target); err != nil {
 			return true, errors.New("Игрок не найден")
 		}
-		_, err = tx.Exec(ctx, `INSERT INTO company_requests(company_id,user_id,kind) VALUES($1,$2,'invitation') ON CONFLICT DO NOTHING`, cid, target)
-		if err == nil {
+		tag, e := tx.Exec(ctx, `INSERT INTO company_requests(company_id,user_id,kind) VALUES($1,$2,'invitation') ON CONFLICT DO NOTHING`, cid, target)
+		err = e
+		if err == nil && tag.RowsAffected() != 0 {
 			err = events.RecordEvent(ctx, tx, target, "company_invitation", map[string]any{"company": cid})
 		}
+
 	case "request_accept", "invitation_accept":
 		var target, company int64
 		var kind string
@@ -246,13 +251,30 @@ func (a *Service) CorporationCommand(ctx context.Context, tx pgx.Tx, u account.U
 			return true, errors.New("Игрок уже состоит в корпорации")
 		}
 		_, err = tx.Exec(ctx, `DELETE FROM company_requests WHERE user_id=$1`, target)
+		if err == nil {
+			data := map[string]any{"company": company, "request": in.ID, "member": target}
+			if kind == "application" {
+				err = events.Notify(ctx, tx, target, "company_application_decided", fmt.Sprint(in.ID), "success", "Ваша заявка в корпорацию принята", data)
+			} else {
+				err = events.NotifyCompany(ctx, tx, company, "manage", "company_invite_accepted", fmt.Sprint(in.ID), "success", "Приглашение в корпорацию принято", data)
+			}
+		}
 	case "request_reject", "request_cancel":
-		_, err = tx.Exec(ctx, `DELETE FROM company_requests WHERE id=$1 AND (company_id=$2 OR user_id=$3)`, in.ID, func() int64 {
+		var target, company int64
+		var kind string
+		err = tx.QueryRow(ctx, `DELETE FROM company_requests WHERE id=$1 AND (company_id=$2 OR user_id=$3)
+			RETURNING user_id,company_id,kind`, in.ID, func() int64 {
 			if in.Action == "request_cancel" {
 				return 0
 			}
 			return cid
-		}(), u.ID)
+		}(), u.ID).Scan(&target, &company, &kind)
+		if errors.Is(err, pgx.ErrNoRows) {
+			err = nil
+		} else if err == nil && in.Action == "request_reject" && kind == "application" && company == cid && target != u.ID {
+			err = events.Notify(ctx, tx, target, "company_application_decided", fmt.Sprint(in.ID), "warning", "Ваша заявка в корпорацию отклонена", map[string]any{"company": company, "request": in.ID})
+		}
+
 	case "flag_save":
 		_, owner, e := CompanyAccess(ctx, tx, u.ID, "owner")
 		if e != nil {

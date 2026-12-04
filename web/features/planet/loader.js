@@ -69,11 +69,9 @@ export function initPlanetLoader() {
     },
     true,
   );
-  document.getElementById("nav-colonies").onclick = () => {
-    Modules.create("colonies", "Колонии", 950, 700);
-    return Modules.load("colonies", async (signal) => {
-      const p = await loadPlanet();
-      if (!signal.aborted) return p.loadManager(false);
-    });
-  };
+  Modules.create("colonies", "Колонии", 950, 700);
+  Modules.prepare("colonies", async (signal) => {
+    const p = await loadPlanet();
+    if (!signal.aborted) return p.loadManager(false);
+  });
 }

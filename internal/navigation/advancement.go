@@ -3,7 +3,6 @@ package navigation
 import (
 	"context"
 	"encoding/json"
-	"errors"
 	"fmt"
 	"github.com/yomezza/cosmosimulator/internal/platform/telemetry"
 	"time"
@@ -80,7 +79,7 @@ func (a *Service) AdvancePlayer(ctx context.Context, uid int64, g *universe.Gala
 				if _, err = tx.Exec(ctx, `UPDATE users SET xp=xp+10 WHERE id=$1`, uid); err != nil {
 					return err
 				}
-				if err = events.RecordEvent(ctx, tx, uid, "research_complete", map[string]any{"star": j.star, "ship": j.sid}); err != nil {
+				if err = events.RecordEvent(ctx, tx, uid, "research_complete", map[string]any{"star": j.star, "ship": j.sid, "xp": 10}); err != nil {
 					return err
 				}
 			}
@@ -119,16 +118,27 @@ func (a *Service) AdvancePlayer(ctx context.Context, uid int64, g *universe.Gala
 			continue
 		}
 		path := g.Path(s.Star, s.Waypoints[0])
+		var problem string
+		cost := s.Hull().JumpFuel * max(0, len(path)-1)
 		if len(path) < 2 {
-			return fmt.Errorf("invalid persisted route")
+			problem = "Сохранённый маршрут недоступен"
+		} else if s.Fuel < cost {
+			problem = "Недостаточно топлива для следующей точки маршрута"
 		}
-		cost := s.Hull().JumpFuel * (len(path) - 1)
-		if s.Fuel < cost {
-			return errors.New("reserved route fuel missing")
+		if problem != "" {
+			_, err = tx.Exec(ctx, `WITH changed AS (
+			  UPDATE ships SET route_problem=$2,route_problem_at=now() WHERE id=$1 AND route_problem IS DISTINCT FROM $2
+			  RETURNING id,user_id,route_problem,route_problem_at)
+			 SELECT aj_notice(user_id,'route_blocked',id::text||':'||extract(epoch from route_problem_at),'warning',route_problem,
+			  jsonb_build_object('ship',id,'target',$3::int)) FROM changed`, sid, problem, s.Waypoints[0])
+			if err != nil {
+				return err
+			}
+			continue
 		}
 		raw, _ := json.Marshal(s.Waypoints[1:])
 		route, _ := json.Marshal(path)
-		_, err = tx.Exec(ctx, `UPDATE ships SET fuel=fuel-$2,reserved_fuel=GREATEST(0,reserved_fuel-$2),destination=$3,departure=now(),arrival=now()+make_interval(secs=>$4),travel_path=$5,waypoints=$6 WHERE id=$1`, sid, cost, s.Waypoints[0], s.Hull().JumpSeconds*(len(path)-1), route, raw)
+		_, err = tx.Exec(ctx, `UPDATE ships SET fuel=fuel-$2,reserved_fuel=GREATEST(0,reserved_fuel-$2),destination=$3,departure=now(),arrival=now()+make_interval(secs=>$4),travel_path=$5,waypoints=$6,route_problem='',route_problem_at=NULL WHERE id=$1`, sid, cost, s.Waypoints[0], s.Hull().JumpSeconds*(len(path)-1), route, raw)
 		if err != nil {
 			return err
 		}

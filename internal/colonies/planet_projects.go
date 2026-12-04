@@ -441,7 +441,9 @@ func AdvanceColonies(ctx context.Context, tx pgx.Tx, tick int64) error {
 		if p.Progress < p.BuildTicks {
 			continue
 		}
-		if _, e = tx.Exec(ctx, `INSERT INTO planet_colonies(project,surface,sector,owner_user,owner_company) VALUES($1,$2,$3,$4,$5)`, id, p.Surface, p.Sector, p.User, p.Company); e != nil {
+		var colony int64
+		if e = tx.QueryRow(ctx, `INSERT INTO planet_colonies(project,surface,sector,owner_user,owner_company)
+			VALUES($1,$2,$3,$4,$5) RETURNING id`, id, p.Surface, p.Sector, p.User, p.Company).Scan(&colony); e != nil {
 			return e
 		}
 		if _, e = tx.Exec(ctx, `UPDATE planet_projects SET status='complete',finished_at=now() WHERE id=$1`, id); e != nil {
@@ -454,8 +456,11 @@ func AdvanceColonies(ctx context.Context, tx pgx.Tx, tick int64) error {
 		if e = tx.QueryRow(ctx, `SELECT name FROM planet_surfaces WHERE id=$1`, p.Surface).Scan(&name); e != nil {
 			return e
 		}
-		data, _ := json.Marshal(map[string]any{"surface": p.Surface, "project": id, "sector": p.Sector, "planet": name})
-		_, e = tx.Exec(ctx, `INSERT INTO notifications(user_id,kind,level,message,data) SELECT id,'colony','success','Колонизация завершена',$1 FROM users WHERE id=$2 OR id=$3 OR ($4::bigint IS NOT NULL AND company_id=$4)`, data, p.User, p.Initiator, p.Company)
+		data, _ := json.Marshal(map[string]any{"surface": p.Surface, "project": id, "colony": colony, "sector": p.Sector, "planet": name})
+		_, e = tx.Exec(ctx, `SELECT aj_notice(id,'colony',$5::bigint::text,'success','Колонизация завершена',$1)
+			FROM users WHERE id=$2 OR id=$3 OR ($4::bigint IS NOT NULL AND company_id=$4)
+			OR EXISTS(SELECT 1 FROM planet_contributions c WHERE c.project=$5 AND c.actor=users.id AND NOT c.admin_grant)
+			ORDER BY id`, data, p.User, p.Initiator, p.Company, id)
 		if e != nil {
 			return e
 		}

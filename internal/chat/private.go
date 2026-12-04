@@ -153,6 +153,19 @@ func (s *Service) private(ctx context.Context, tx pgx.Tx, u Identity, cmd Comman
 		if e = tx.QueryRow(ctx, `SELECT count(*) FROM chat_members WHERE conversation_id=$1 AND status='active'`, c.ID).Scan(&count); e != nil {
 			return nil, e
 		}
+		if cmd.Type == "private.kick" {
+			var active bool
+			if e = tx.QueryRow(ctx, `SELECT EXISTS(SELECT 1 FROM chat_members WHERE conversation_id=$1
+				AND user_id=$2 AND status='active')`, c.ID, target).Scan(&active); e != nil {
+				return nil, e
+			}
+			if !active {
+				return nil, ErrDenied
+			}
+			if e = chatNotice(ctx, tx, target, "private_removed", cmd.Request, "Доступ к приватной группе закрыт", nil); e != nil {
+				return nil, e
+			}
+		}
 		if c.Type == "dm" || count <= 2 {
 			return s.deleteConversation(ctx, tx, c, cmd.Request)
 		}

@@ -154,6 +154,6 @@ func Apply(ctx context.Context, tx pgx.Tx, uid int64, base *scene.Scene, c Comma
 		return empty, err
 	}
 	s.Version++
-	_, err = tx.Exec(ctx, `UPDATE planet_sector_buildings SET version=$4,objects=$5,removed_objects=$6 WHERE surface=$1 AND sector=$2 AND revision=$3`, k.Surface, k.Sector, k.Revision, s.Version, raw, removedRaw)
+	_, err = tx.Exec(ctx, `UPDATE planet_sector_buildings SET version=$4,objects=$5,removed_objects=$6,notification_changed_at=clock_timestamp() WHERE surface=$1 AND sector=$2 AND revision=$3`, k.Surface, k.Sector, k.Revision, s.Version, raw, removedRaw)
 	return s, err
 }

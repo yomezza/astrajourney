@@ -82,7 +82,7 @@ export function initChat() {
   const grid = n("div", undefined, "home-lower-grid");
   grid.hidden = true;
   grid.append(slot, n("div", undefined, "chat-news-reserved"));
-  document.querySelector(".overview-stats").after(grid);
+  document.getElementById("pilot-chat-anchor").after(grid);
   let client,
     account,
     epoch = 0,

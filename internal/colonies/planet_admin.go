@@ -131,7 +131,7 @@ func eraseSurface(ctx context.Context, tx pgx.Tx, id int64) error {
 	// Keep financial_ledger and operation receipts. Retire create/land receipts
 	// that otherwise return now-invalid project/surface links on retry.
 	queries := []string{
-		`UPDATE planet_runtime_controls SET state='retiring' WHERE surface=$1`,
+		`UPDATE planet_runtime_controls SET state='retiring',notice_retiring_since=COALESCE(notice_retiring_since,now()) WHERE surface=$1`,
 		`UPDATE planet_transfer_controls SET generation=generation+1,reserved_ship=NULL,active_operation=NULL,revoke_requested_at=NULL WHERE EXISTS(SELECT 1 FROM planet_handoffs h WHERE h.surface=$1 AND h.user_id=planet_transfer_controls.user_id AND h.operation=planet_transfer_controls.active_operation)`,
 		`DELETE FROM planet_handoffs WHERE surface=$1`,
 		`DELETE FROM planet_landing_sites WHERE surface=$1`,
@@ -310,7 +310,7 @@ func (a *Service) AdminPlanetSurface(w http.ResponseWriter, r *http.Request) {
 	if info.LocalLocations > 0 {
 		// Do not delete planetary-owned data from cosmic. Fence new loads first;
 		// the live planetary registry drains pins and its writer clears snapshots.
-		_, err = tx.Exec(ctx, `UPDATE planet_runtime_controls SET state='retiring' WHERE surface=$1`, info.Surface)
+		_, err = tx.Exec(ctx, `UPDATE planet_runtime_controls SET state='retiring',notice_retiring_since=COALESCE(notice_retiring_since,now()) WHERE surface=$1`, info.Surface)
 		if err == nil {
 			_, err = tx.Exec(ctx, `INSERT INTO admin_log(actor,action,data) VALUES($1,'planet_surface_retire',jsonb_build_object('surface',$2::bigint,'operation',$3::text))`, u.ID, info.Surface, in.Action)
 		}
@@ -337,7 +337,22 @@ func (a *Service) AdminPlanetSurface(w http.ResponseWriter, r *http.Request) {
 		next = geography.Generate(p, seed, []int{50, 100, 160, 200}[geography.PlanetSize(p)])
 	}
 	if info.Surface != 0 {
-		err = eraseSurface(ctx, tx, info.Surface)
+		_, err = tx.Exec(ctx, `WITH recipients AS (
+			SELECT initiator AS user_id FROM planet_projects WHERE surface=$1
+			UNION SELECT owner_user FROM planet_projects WHERE surface=$1
+			UNION SELECT c.actor FROM planet_contributions c JOIN planet_projects p ON p.id=c.project WHERE p.surface=$1 AND NOT c.admin_grant
+			UNION SELECT c.owner_id FROM planet_projects p JOIN companies c ON c.id=p.owner_company WHERE p.surface=$1
+		)
+		SELECT aj_notice(user_id,'planet_surface_reset',$2,'warning','Поверхность планеты изменена администратором. Связанные проекты и объекты удалены',
+		 jsonb_build_object('surface',$1::bigint,'star',$3::int,'planet',$4::int,'operation',$5::text,
+		 'forfeited',(SELECT COALESCE(jsonb_object_agg(resource,total),'{}') FROM (
+		 SELECT c.resource,sum(c.amount) AS total FROM planet_contributions c JOIN planet_projects p ON p.id=c.project
+		 WHERE p.surface=$1 AND c.actor=recipients.user_id AND NOT c.returned AND NOT c.admin_grant GROUP BY c.resource
+		 ) amounts)))
+		FROM recipients ORDER BY user_id`, info.Surface, in.Request, in.Star, in.Planet, in.Action)
+		if err == nil {
+			err = eraseSurface(ctx, tx, info.Surface)
+		}
 	}
 	var id int64
 	if err == nil && in.Action == "regenerate" {

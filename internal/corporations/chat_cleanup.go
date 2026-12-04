@@ -2,6 +2,7 @@ package corporations
 
 import (
 	"context"
+	"github.com/jackc/pgx/v5"
 	"github.com/yomezza/cosmosimulator/internal/chatintegration"
 	"github.com/yomezza/cosmosimulator/internal/wallet"
 	"time"
@@ -59,6 +60,9 @@ func (a *Service) FinalizeChatDeletion(ctx context.Context) error {
 	}
 	departed := []int64{}
 	for _, i := range items {
+		if e = notifyDissolved(ctx, tx, i.id, i.owner, i.balance); e != nil {
+			return e
+		}
 		if e = wallet.Credit(ctx, tx, i.owner, i.balance); e != nil {
 			return e
 		}
@@ -105,4 +109,12 @@ func (a *Service) FinalizeChatDeletion(ctx context.Context) error {
 		a.MembershipCommitted(uid)
 	}
 	return nil
+}
+
+func notifyDissolved(ctx context.Context, tx pgx.Tx, company, owner, balance int64) error {
+	_, err := tx.Exec(ctx, `SELECT aj_notice(id,'company_dissolved',$1::bigint::text,'warning',
+		CASE WHEN id=$2 THEN format('Корпорация распущена. Возвращено %s кр.', $3::bigint) ELSE 'Корпорация распущена' END,
+		jsonb_build_object('company',$1::bigint)||CASE WHEN id=$2 THEN jsonb_build_object('refund',$3::bigint) ELSE '{}'::jsonb END)
+		FROM users WHERE company_id=$1 ORDER BY id`, company, owner, balance)
+	return err
 }

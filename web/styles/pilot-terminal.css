@@ -1,0 +1,662 @@
+/* The terminal palette is local to the chrome, workspace and tool windows.
+   Flight maps, Planet Mode and communications keep their original styles. */
+:root {
+  --pilot-bg: #101216;
+  --pilot-nav: #15171c;
+  --pilot-panel: #181b21;
+  --pilot-raised: #20232b;
+  --pilot-control: #22252c;
+  --pilot-border: #2b303a;
+  --pilot-control-border: #363b46;
+  --pilot-text: #f0eee9;
+  --pilot-muted: #afb3be;
+  --pilot-amber: #ff9a54;
+  --pilot-amber-light: #ffb47c;
+  --pilot-selected: #34251d;
+  --pilot-selected-border: #66442d;
+  --pilot-mono: "IBM Plex Mono", "SFMono-Regular", Consolas, monospace;
+}
+
+body > header.pilot-topbar,
+body:has(#game:not([hidden])) > header.pilot-topbar {
+  gap: clamp(8px, 1.5vw, 23px);
+  background: #17191e;
+  color: var(--pilot-text);
+  border-bottom-color: var(--pilot-border);
+}
+
+.pilot-topbar .brand {
+  flex-shrink: 0;
+  white-space: nowrap;
+  font-family: var(--pilot-mono);
+  letter-spacing: .13em;
+}
+
+.pilot-topbar .brand b { color: var(--pilot-amber-light); }
+.pilot-topbar .brand small {
+  margin-top: 3px;
+  color: var(--pilot-muted);
+  font: 500 11px/1.35 system-ui, sans-serif;
+  letter-spacing: .035em;
+}
+.pilot-topbar .brand-mark { border-color: #b87547; background: #533620; }
+.pilot-topbar .brand-mark::after { border-color: #ffd2ad; background: var(--pilot-amber); }
+
+.pilot-flight {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  min-width: 0;
+  padding-inline-start: clamp(8px, 1.2vw, 18px);
+  border-inline-start: 1px solid var(--pilot-border);
+}
+.pilot-flight-status {
+  background: #23323a;
+  color: #a7d7e5;
+  border-radius: 5px;
+  padding: 3px 6px;
+  font-size: 11px;
+  white-space: nowrap;
+}
+.pilot-flight-status[data-tone="working"] { background: var(--pilot-selected); color: var(--pilot-amber-light); }
+.pilot-flight-status[data-tone="ready"] { background: #22362e; color: #9cdbb5; }
+
+.pilot-topbar .header-actions { margin-inline-start: auto; }
+.pilot-topbar #window-switcher {
+  min-width: 0;
+  flex: 0 1 auto;
+  overflow-x: auto;
+  scrollbar-width: thin;
+}
+.pilot-topbar #window-switcher:empty { display: none; }
+.pilot-topbar #window-switcher button {
+  white-space: nowrap;
+  flex: none;
+  border-radius: 6px;
+  background: var(--pilot-control);
+  border-color: var(--pilot-control-border);
+  color: var(--pilot-muted);
+}
+.pilot-topbar #window-switcher button.active {
+  background: var(--pilot-selected);
+  border-color: var(--pilot-selected-border);
+  color: var(--pilot-amber-light);
+}
+.pilot-account { position: relative; flex: none; }
+.pilot-account #balance-change { inset: calc(100% + 3px) 0 auto auto; white-space: nowrap; }
+#pilot-ship-name {
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.pilot-topbar :is(#pilot-ship,#matrix-catalog-shortcut,#matrix-header-chat,#notifications-button,#admin-menu,#profile-menu > summary,.pilot-balance),
+.pilot-map-links button {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  min-height: 34px;
+  height: auto;
+  margin: 0;
+  padding: 5px 9px;
+  border: 1px solid var(--pilot-control-border);
+  border-radius: 6px;
+  background: var(--pilot-control);
+  color: var(--pilot-text);
+  font: 600 12px/1.3 system-ui, sans-serif;
+  box-shadow: none;
+  text-transform: none;
+}
+
+.pilot-topbar :is(#pilot-ship,#matrix-catalog-shortcut) { width: auto; min-width: 0; }
+.pilot-topbar :is(#matrix-header-chat,#notifications-button) { width: 34px; padding-inline: 0; flex: none; }
+body:not(:has(#game:not([hidden]))) .pilot-topbar #matrix-header-chat { display: none; }
+
+.pilot-topbar :is(.pilot-balance,#profile-menu[open] > summary),
+.pilot-map-links button:first-child {
+  border-color: var(--pilot-selected-border);
+  background: var(--pilot-selected);
+  color: var(--pilot-amber-light);
+}
+
+.pilot-topbar .pilot-balance { font-family: var(--pilot-mono); font-variant-numeric: tabular-nums; }
+.pilot-topbar #profile-menu .menu {
+  padding: 4px;
+  border: 1px solid var(--pilot-control-border);
+  border-radius: 7px;
+  background: var(--pilot-panel);
+}
+.pilot-topbar #profile-menu .matrix-pilot {
+  background: var(--pilot-raised);
+  border-color: var(--pilot-border);
+  border-radius: 5px;
+}
+.pilot-topbar #profile-menu .menu > button { border-radius: 5px; background: transparent; color: var(--pilot-text); }
+.pilot-topbar #profile-menu .menu > button:hover { background: var(--pilot-raised); }
+
+body:has(#game:not([hidden])) #sidebar {
+  padding-inline: 9px;
+  background: var(--pilot-nav);
+  border-right-color: var(--pilot-border);
+  scrollbar-width: thin;
+}
+#sidebar :is(.sidebar-title,.matrix-nav-group) {
+  color: var(--pilot-muted);
+  font: 600 10px/1.3 var(--pilot-mono);
+  letter-spacing: .07em;
+  text-transform: uppercase;
+}
+#sidebar .sidebar-divider { background: var(--pilot-border); }
+#sidebar #sidebar-toggle { border-radius: 5px; background: var(--pilot-control); border-color: var(--pilot-control-border); }
+body:has(#game:not([hidden])) #sidebar :is(button[data-nav],summary) {
+  min-height: 33px;
+  margin-bottom: 2px;
+  border-radius: 6px;
+  color: var(--pilot-muted);
+}
+#sidebar .nav-icon { color: #9ca2ae; }
+body:has(#game:not([hidden])) #sidebar :is(button[data-nav],summary):hover {
+  background: var(--pilot-raised);
+  border-color: transparent;
+  color: var(--pilot-text);
+}
+body:has(#game:not([hidden])) #sidebar button:is(.module-open,[aria-current="page"]) {
+  color: var(--pilot-amber-light);
+  border-color: var(--pilot-selected-border);
+  background: var(--pilot-selected);
+  box-shadow: inset 2px 0 var(--pilot-amber);
+}
+#sidebar button:is(.module-open,[aria-current="page"]) .nav-icon { color: var(--pilot-amber-light); }
+
+body:has(#game:not([hidden])) main { background: var(--pilot-bg); }
+body:has(#game:not([hidden])) > footer { background: var(--pilot-nav); border-color: var(--pilot-border); }
+
+.pilot-heading {
+  display: flex;
+  align-items: end;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: 10px;
+  padding: 14px 0 16px;
+  color: var(--pilot-text);
+}
+.pilot-heading h1 {
+  margin: 0;
+  font: 700 clamp(24px, 3vw, 42px)/1.07 system-ui, sans-serif;
+  letter-spacing: -.045em;
+}
+.pilot-map-links { display: flex; flex-wrap: wrap; gap: 7px; }
+
+.pilot-overview-head {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 9px 11px;
+  border-bottom: 1px solid var(--pilot-border);
+  color: var(--pilot-text);
+}
+.pilot-overview-head > span {
+  display: grid;
+  place-items: center;
+  width: 29px;
+  height: 29px;
+  border: 1px solid var(--pilot-selected-border);
+  border-radius: 5px;
+  background: var(--pilot-selected);
+  color: var(--pilot-amber-light);
+}
+.pilot-overview-head h2 { margin: 0; font-size: 14px; }
+:is(.pilot-topbar,.matrix-launcher,.matrix-window:not(#window-galaxy,#window-colonies,[id^="window-colony-project-"],[id^="window-surface-admin"])) {
+  --text: var(--pilot-text);
+  --muted: var(--pilot-muted);
+  --accent: var(--pilot-amber);
+  --focus: var(--pilot-amber-light);
+  --panel: var(--pilot-panel);
+  --panel-alt: var(--pilot-raised);
+  --border: var(--pilot-border);
+  --matrix-frame: var(--pilot-control-border);
+  --matrix-bar: var(--pilot-raised);
+  --matrix-field: var(--pilot-bg);
+  --matrix-row: var(--pilot-panel);
+  --studio-border: var(--pilot-border);
+  --action-radius: 6px;
+  --action-bg: var(--pilot-control);
+  --action-border: var(--pilot-control-border);
+  --action-hover-bg: #2c303a;
+  --action-hover-border: #65626b;
+}
+
+.matrix-launcher { border-radius: 9px; border-color: var(--pilot-control-border); }
+.matrix-launcher :is(input,.matrix-launcher-card,.matrix-launcher-head button) { border-radius: 6px; }
+.matrix-launcher .matrix-launcher-head button { margin: 4px; height: 32px; width: 34px; }
+.matrix-launcher .matrix-launcher-group h3 { color: var(--pilot-muted); }
+.matrix-launcher .matrix-launcher-card { background: var(--pilot-control); }
+.matrix-launcher .matrix-launcher-card:hover { background: var(--pilot-selected); border-color: var(--pilot-selected-border); }
+
+.matrix-window:not(#window-galaxy,#window-colonies,[id^="window-colony-project-"],[id^="window-surface-admin"]) {
+  border-radius: 9px;
+  background: var(--pilot-panel);
+  color: var(--pilot-text);
+
+  &.window-active { border-color: #775543; }
+  & > .module-titlebar {
+    background: var(--pilot-raised);
+    border-radius: 8px 8px 0 0;
+  }
+  & > .module-titlebar h2 { font: 650 13px/1.35 system-ui, sans-serif; }
+  & > .module-titlebar .window-actions button:hover { background: var(--pilot-selected); }
+  & .module-content {
+    scrollbar-color: #58515a var(--pilot-bg);
+  }
+  & .module-content :is(.panel,.table-wrap,.save-bar,input,select,textarea,button.picker-button,.tabs [role="tab"]) {
+    border-radius: 6px;
+  }
+  & .module-content :is(th,td) { border-bottom-color: var(--pilot-border); font-variant-numeric: tabular-nums; }
+  & .module-content th { background: #21252c; color: var(--pilot-muted); }
+  & .module-content tbody tr:nth-child(odd) { background-color: var(--pilot-panel); }
+  & .module-content tbody tr:hover { background-color: var(--pilot-raised); }
+  & .module-content .primary {
+    background: var(--pilot-amber);
+    border-color: var(--pilot-amber);
+    color: #27170a;
+  }
+  & .module-content .primary:hover:not(:disabled) { background: var(--pilot-amber-light); }
+}
+
+.pilot-topbar :is(button,summary):hover:not(:disabled), .pilot-map-links button:hover:not(:disabled) {
+  border-color: #65626b;
+  background: #2c303a;
+}
+:is(.pilot-topbar,#sidebar,.pilot-map-links) :is(button,summary,a,select,input):focus-visible {
+  outline: 2px solid var(--pilot-amber-light);
+  outline-offset: -2px;
+}
+@media (max-width: 1100px) {
+  .pilot-topbar .pilot-search-label, .pilot-flight-status { display: none; }
+}
+@media (max-width: 700px) {
+  .pilot-topbar .pilot-flight,
+  .pilot-topbar #window-switcher { display: none; }
+}
+@media (max-width: 540px) {
+  body:has(#game:not([hidden])) > .pilot-topbar #admin-menu { display: none; }
+  .pilot-topbar .brand { letter-spacing: .08em; }
+  .pilot-topbar .header-actions { gap: 4px; }
+  body > .pilot-topbar #matrix-catalog-shortcut { width: 34px; padding: 0; }
+  .pilot-topbar .pilot-account .line-icon { display: none; }
+  .pilot-heading { padding-top: 10px; }
+}
+@media (max-width: 350px) {
+  .pilot-topbar .pilot-account { display: none; }
+}
+
+#pilot-menu-toggle { display: none; }
+body:has(#game:not([hidden])) main {
+  max-width: 1920px;
+  padding-inline: clamp(12px, 2vw, 36px);
+  padding-top: calc(var(--header) + 18px);
+}
+@media (min-width: 761px) {
+  body:has(#game:not([hidden])) #sidebar:not(.collapsed) { width: 211px; }
+  body:has(#game:not([hidden])):has(#sidebar:not([hidden],.collapsed)) main { margin-left: 211px; }
+}
+#sidebar .pilot-nav-tools {
+  display: grid;
+  padding-top: 6px;
+  border-top: 1px solid var(--pilot-border);
+}
+#sidebar .pilot-nav-tools > button {
+  display: flex;
+  gap: 7px;
+  padding: 3px 7px;
+  border-color: transparent;
+  background: transparent;
+}
+#sidebar .matrix-comms-label,
+#sidebar.collapsed > button.chat-bottom { margin-top: 0; }
+
+.pilot-heading p {
+  margin: 0 0 5px;
+  color: var(--pilot-muted);
+  font: 600 11px/1.35 var(--pilot-mono);
+  letter-spacing: .07em;
+  text-transform: uppercase;
+}
+
+#pilot-outlet { min-width: 0; }
+#pilot-outlet:focus { outline: none; }
+#pilot-outlet > .pilot-embedded[open] {
+  position: relative;
+  inset: auto !important;
+  width: 100% !important;
+  height: auto !important;
+  min-width: 0;
+  max-width: none;
+  max-height: none;
+  margin: 0;
+  resize: none;
+  z-index: auto !important;
+  border-radius: 9px;
+  box-shadow: none;
+}
+#pilot-outlet > .pilot-embedded > :is(.module-titlebar,.window-small) { display: none; }
+#pilot-outlet > .pilot-embedded > .module-content {
+  display: block;
+  flex: auto;
+  min-width: 0;
+  height: auto;
+  max-height: none;
+  overflow: visible;
+}
+#pilot-flight-cards {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr)) minmax(220px, 298px);
+  gap: 13px;
+  margin-top: 13px;
+  align-items: start;
+}
+.pilot-summary-card {
+  min-width: 0;
+  border: 1px solid var(--pilot-border);
+  border-radius: 9px;
+  background: var(--pilot-panel);
+  color: var(--pilot-text);
+}
+.pilot-summary-card > :is(p,.pilot-flight-plan,#pilot-ship-summary) { margin: 10px 11px; }
+.pilot-summary-card > button {
+  margin: 0 11px 11px;
+  padding: 6px 9px;
+  border: 1px solid var(--pilot-control-border);
+  border-radius: 6px;
+  background: var(--pilot-control);
+  color: var(--pilot-text);
+}
+.pilot-summary-card > button:hover { border-color: var(--pilot-selected-border); background: var(--pilot-selected); color: var(--pilot-amber-light); }
+.pilot-flight-plan { display: grid; gap: 3px; }
+.pilot-summary-card small { color: var(--pilot-muted); }
+.pilot-ship-identity { display: flex; gap: 8px; align-items: center; }
+.pilot-ship-identity img { width: 78px; height: 68px; object-fit: contain; flex: none; }
+.pilot-ship-identity div { min-width: 0; display: grid; gap: 4px; overflow-wrap: anywhere; }
+.pilot-ship-gauges { display: grid; gap: 5px; margin-top: 8px; }
+.pilot-ship-gauges meter { display: block; width: 100%; height: 9px; }
+.pilot-ship-gauges meter::-webkit-meter-optimum-value { background: var(--pilot-amber); }
+.pilot-gauge-caption { display: flex; gap: 5px; justify-content: space-between; color: var(--pilot-muted); font: 11px/1.35 var(--pilot-mono); }
+
+@media (max-width: 760px) {
+  #pilot-menu-toggle {
+    display: grid;
+    place-items: center;
+    width: 34px;
+    min-height: 34px;
+    flex: none;
+    margin: 0;
+    padding: 0;
+    border: 1px solid var(--pilot-control-border);
+    border-radius: 6px;
+    background: var(--pilot-control);
+    color: var(--pilot-text);
+  }
+  body:not(:has(#game:not([hidden]))) #pilot-menu-toggle { display: none; }
+  body:has(#game:not([hidden])) #sidebar:not(.pilot-nav-open) { display: none; }
+  body:has(#game:not([hidden])) #sidebar.pilot-nav-open {
+    display: flex;
+    width: min(248px, 85vw);
+    z-index: 34;
+    box-shadow: 16px 0 30px #0009;
+  }
+  body:has(#game:not([hidden])) #sidebar.pilot-nav-open .nav-label { display: inline; }
+  body:has(#game:not([hidden])) #sidebar.pilot-nav-open .matrix-nav-group { display: block; }
+  body:has(#game:not([hidden])) #sidebar .sidebar-heading { display: none; }
+  body:has(#game:not([hidden])):has(#sidebar:not([hidden])) main,
+  body:has(#game:not([hidden])):has(#sidebar.collapsed:not([hidden])) main { margin-left: 0; }
+  #pilot-flight-cards { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 9px; }
+  #pilot-flight-cards .pilot-summary-ship { grid-column: 1 / -1; }
+}
+@media (max-width: 540px) {
+  #pilot-outlet > #window-galaxy.pilot-embedded[open] { height: min(700px, 75dvh) !important; }
+  body > .pilot-topbar .brand { margin-right: auto; }
+  .pilot-topbar :is(#notifications-button,#matrix-header-chat) { width: 30px; }
+  .pilot-topbar .pilot-account { display: none; }
+}
+
+body:has(#game:not([hidden])) #sidebar button[data-pilot-section]:not([aria-current]):not(:hover) {
+  background: transparent;
+  border-color: transparent;
+  color: var(--pilot-muted);
+  box-shadow: none;
+}
+#sidebar button[data-pilot-section]:not([aria-current]) .nav-icon { color: #9ca2ae; }
+
+#pilot-outlet > .pilot-embedded:not(#window-galaxy) > .module-content {
+  font-size: 13px;
+  padding: clamp(9px, 1.2vw, 16px);
+  --font-control: 12px;
+}
+#pilot-outlet > .pilot-embedded:not(#window-galaxy) .module-content :is(.tabs button,.terminal-action,.picker-button) {
+  min-height: 31px;
+  border-color: var(--pilot-control-border);
+  border-radius: 6px;
+  background: var(--pilot-control);
+  color: var(--pilot-text);
+}
+#pilot-outlet > .pilot-embedded:not(#window-galaxy) .module-content :is(.tabs button,.terminal-action,.picker-button):is(:hover:not(:disabled),[aria-selected="true"],[aria-pressed="true"],.active) {
+  border-color: var(--pilot-selected-border);
+  background: var(--pilot-selected);
+  color: var(--pilot-amber-light);
+}
+#pilot-outlet > .pilot-embedded:not(#window-galaxy) .table-wrap :is(th,td) { padding-block: 7px; }
+
+.pilot-map-page { position: relative; min-width: 0; }
+.pilot-map-page > .module-loading { inset: 0; border-radius: 9px; background: var(--pilot-bg); }
+.pilot-map-page.module-pending { min-height: 440px; }
+#window-galaxy.pilot-map-page > .galaxy-content {
+  height: auto;
+  max-height: none;
+  padding: 0;
+  background: transparent;
+  color: var(--pilot-text);
+  overflow: visible;
+}
+#window-galaxy.pilot-map-page .atlas-header {
+  align-items: end;
+  padding: 0 0 17px;
+  background: transparent;
+  border: 0;
+}
+.pilot-map-page .atlas-identity h1 {
+  margin: 0;
+  color: var(--pilot-text);
+  font: 700 clamp(25px, 3.2vw, 46px)/1.07 system-ui, sans-serif;
+  letter-spacing: -.05em;
+  overflow-wrap: anywhere;
+}
+#window-galaxy.pilot-map-page .atlas-identity p {
+  margin: 0 0 5px;
+  color: var(--pilot-muted);
+  font: 600 11px/1.35 var(--pilot-mono);
+  letter-spacing: .07em;
+}
+#window-galaxy.pilot-map-page .atlas-modes {
+  flex-wrap: wrap;
+  gap: 6px;
+  padding: 0;
+  background: transparent;
+  border: 0;
+}
+
+#window-galaxy.pilot-map-page .map-workspace {
+  display: grid;
+  grid-template: auto / minmax(0, 1fr) minmax(224px, 286px);
+  align-items: start;
+  gap: 13px;
+  background: transparent;
+}
+#window-galaxy.pilot-map-page .map-workspace.inspector-hidden { grid-template-columns: minmax(0, 1fr); }
+.pilot-map-page .inspector-hidden .pilot-map-details { display: none; }
+.pilot-map-panel,
+.pilot-map-details { min-width: 0; }
+.pilot-map-panel,
+#window-galaxy.pilot-map-page :is(.atlas-selection,.map-inspector) {
+  border: 1px solid var(--pilot-border);
+  border-radius: 9px;
+  background: var(--pilot-panel);
+  box-shadow: none;
+}
+.pilot-map-panel-head {
+  min-height: 50px;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: 7px;
+  padding: 7px 11px;
+}
+.pilot-map-panel-head h2 {
+  margin: 0;
+  font: 650 14px/1.3 system-ui, sans-serif;
+}
+#window-galaxy.pilot-map-page .map-canvas-wrap {
+  height: clamp(360px, 58dvh, 640px);
+  padding: 0;
+  border-block: 1px solid var(--pilot-border);
+}
+#window-galaxy.pilot-map-page #galaxy-map {
+  width: 100%;
+  height: 100%;
+  min-width: 0;
+  border: 0;
+  cursor: crosshair;
+  touch-action: none;
+  overscroll-behavior: contain;
+}
+#window-galaxy.pilot-map-page :is(.map-toolbar,.map-tools,.map-legend,.atlas-status,.atlas-badge) {
+  position: static;
+  inset: auto;
+  background: transparent;
+  color: var(--pilot-muted);
+  border: 0;
+  box-shadow: none;
+}
+#window-galaxy.pilot-map-page .map-toolbar {
+  min-height: 40px;
+  padding: 6px 11px;
+  gap: 6px;
+}
+#window-galaxy.pilot-map-page .map-toolbar .map-breadcrumb { display: none; }
+#window-galaxy.pilot-map-page .map-tools {
+  display: flex;
+  align-items: center;
+  padding: 0;
+  gap: 5px;
+}
+#window-galaxy.pilot-map-page :is(.atlas-modes,.map-toolbar,.map-tools,.atlas-selection,.map-inspector) :is(button,.map-display-menu > summary) {
+  min-height: 32px;
+  height: auto;
+  padding: 5px 8px;
+  margin: 0;
+  border: 1px solid var(--pilot-control-border);
+  border-radius: 6px;
+  background: var(--pilot-control);
+  color: var(--pilot-text);
+  font: 600 12px/1.3 system-ui, sans-serif;
+}
+#window-galaxy.pilot-map-page :is(.atlas-modes,.map-toolbar,.map-tools,.atlas-selection,.map-inspector) :is(button,.map-display-menu > summary):hover:not(:disabled) {
+  background: var(--pilot-raised);
+  border-color: #65626b;
+}
+#window-galaxy.pilot-map-page :is(.atlas-modes,.map-inspector) button:is([aria-pressed="true"],[aria-selected="true"],.active,.selected),
+#window-galaxy.pilot-map-page .map-display-menu[open] > summary {
+  background: var(--pilot-selected);
+  border-color: var(--pilot-selected-border);
+  color: var(--pilot-amber-light);
+}
+#window-galaxy.pilot-map-page .map-tools button { width: 32px; padding: 0; }
+#window-galaxy.pilot-map-page .map-tools .zoom-label { min-width: 33px; text-align: center; }
+#window-galaxy.pilot-map-page .map-filters {
+  background: var(--pilot-panel);
+  border-color: var(--pilot-control-border);
+}
+#window-galaxy.pilot-map-page .map-filters label { color: var(--pilot-text); }
+.pilot-map-footer {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 7px 12px;
+  align-items: baseline;
+  padding: 5px 11px 8px;
+  border-top: 1px solid var(--pilot-border);
+  color: var(--pilot-muted);
+}
+#window-galaxy.pilot-map-page .pilot-map-footer :is(.atlas-badge,.atlas-status,.map-legend) {
+  padding: 0;
+  font: 11px/1.35 var(--pilot-mono);
+}
+#window-galaxy.pilot-map-page .atlas-status { flex: 1 1 auto; justify-content: space-between; }
+
+.pilot-map-details { display: grid; align-content: start; gap: 12px; }
+#window-galaxy.pilot-map-page .atlas-selection {
+  display: grid;
+  position: static;
+  gap: 0;
+  padding: 0;
+  overflow: hidden;
+}
+.pilot-selection-label {
+  margin: 0;
+  padding: 10px 11px;
+  border-bottom: 1px solid var(--pilot-border);
+  color: var(--pilot-muted);
+  font: 650 11px/1.35 var(--pilot-mono);
+  letter-spacing: .07em;
+  text-transform: uppercase;
+}
+.pilot-selection-image {
+  display: block;
+  width: 100%;
+  height: 133px;
+  padding: 10px;
+  object-fit: contain;
+  background: radial-gradient(ellipse at center, #303946 0, #181d26 72%);
+}
+.pilot-selection-copy,
+.pilot-selection-actions { padding: 9px 11px; }
+.pilot-selection-copy h3 { margin: 0; font-size: 15px; }
+.pilot-selection-copy p { margin: 3px 0 0; color: var(--pilot-muted); }
+.pilot-selection-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  padding-top: 0;
+}
+#window-galaxy.pilot-map-page .pilot-selection-actions button:last-child {
+  background: var(--pilot-selected);
+  border-color: var(--pilot-selected-border);
+  color: var(--pilot-amber-light);
+}
+#window-galaxy.pilot-map-page .map-inspector {
+  max-height: 490px;
+  padding: 10px;
+  margin: 0;
+  scrollbar-color: #58515a var(--pilot-bg);
+}
+#window-galaxy.pilot-map-page .map-inspector > .tabs {
+  top: -10px;
+  margin-top: -10px;
+  background: var(--pilot-panel);
+  border-color: var(--pilot-border);
+}
+#window-galaxy.pilot-map-page .map-inspector :is(p,small,.muted,.atlas-object-copy > span) { color: var(--pilot-muted); }
+#window-galaxy.pilot-map-page .map-inspector :is(h3,strong,a) { color: var(--pilot-text); }
+#window-galaxy.pilot-map-page .map-inspector button.object-row { justify-content: start; width: 100%; margin-top: 4px; }
+#window-galaxy.pilot-map-page .module-content.planet-open { min-height: clamp(500px,75dvh,800px); }
+#window-galaxy.pilot-map-page .planet-open :is(.planet-toolbar,.planet-sector-card) {
+  border-color: var(--pilot-border);
+  background: var(--pilot-panel);
+  color: var(--pilot-text);
+}
+@media (max-width: 800px) {
+  #window-galaxy.pilot-map-page .map-workspace { grid-template-columns: minmax(0, 1fr); }
+  #window-galaxy.pilot-map-page .atlas-header { align-items: start; }
+  #window-galaxy.pilot-map-page .map-canvas-wrap { height: clamp(300px, 55dvh, 530px); }
+}

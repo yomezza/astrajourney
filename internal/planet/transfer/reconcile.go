@@ -3,6 +3,8 @@ package transfer
 import (
 	"context"
 	"errors"
+	"fmt"
+	"github.com/yomezza/cosmosimulator/internal/events"
 	"github.com/yomezza/cosmosimulator/internal/platform/telemetry"
 	"time"
 
@@ -70,6 +72,13 @@ func (a *Service) reconcile(ctx context.Context, onlyUser int64) (result error) 
 					return err
 				}
 				v.revoke = true
+				if live {
+					if err = events.Notify(ctx, tx, v.uid, "planet_access_revoked", fmt.Sprint(v.gen), "warning",
+						"Доступ к площадке отозван. Вернитесь с поверхности, чтобы освободить корабль",
+						map[string]any{"ship": v.ship, "landing_site": v.site}); err != nil {
+						return err
+					}
+				}
 			}
 		}
 		pendingExpired := !v.used && v.expired
@@ -82,6 +91,13 @@ func (a *Service) reconcile(ctx context.Context, onlyUser int64) (result error) 
 			if err != nil {
 				return err
 			}
+			if pendingExpired && !v.revoke && !live {
+				if err = events.Notify(ctx, tx, v.uid, "planet_handoff_expired", fmt.Sprint(v.gen), "warning",
+					"Срок высадки истёк. Корабль снова доступен", map[string]any{"ship": v.ship}); err != nil {
+					return err
+				}
+			}
+
 		}
 	}
 	return tx.Commit(ctx)

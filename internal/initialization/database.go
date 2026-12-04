@@ -247,6 +247,14 @@ func OpenDatabase(ctx context.Context, dsn, schema string, schemas fs.ReadFileFS
 		return nil, fmt.Errorf("upgrade 0.31.10: %w", e)
 	}
 
+	upgrade3114, e := schemas.ReadFile("schema3114.sql")
+	if e != nil {
+		return nil, e
+	}
+	if _, e = tx.Exec(ctx, dblayout.DDL(schema, string(upgrade3114))); e != nil {
+		return nil, fmt.Errorf("upgrade notifications: %w", e)
+	}
+
 	if err = fleet.EnsureModuleDefaults(ctx, tx); err != nil {
 		return nil, fmt.Errorf("ship modules: %w", err)
 	}

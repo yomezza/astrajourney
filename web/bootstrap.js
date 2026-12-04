@@ -1,5 +1,5 @@
 import { initModuleCatalog } from "./features/shell/module-catalog.js";
-import { initStudio } from "./features/studio/index.js";
+import { initPilotTerminal } from "./features/shell/pilot-terminal.js";
 import { initOutfitting } from "./features/outfitting/index.js";
 import { initTooltip } from "./ui/tooltip.js";
 import { loadAssetMap } from "./core/assets.js";
@@ -62,8 +62,7 @@ initOutfitting();
 initStudies();
 initGalaxy();
 initChat();
-initStudio();
-initModuleCatalog();
+initModuleCatalog(initPilotTerminal());
 
 export const application = {
   session: Session,

@@ -7,6 +7,7 @@ import (
 	"github.com/yomezza/cosmosimulator/internal/platform/identifiers"
 	"strconv"
 	"strings"
+	"time"
 )
 
 func (s *Service) mutate(ctx context.Context, tx pgx.Tx, u Identity, cmd Command, in Input) (any, error) {
@@ -125,11 +126,23 @@ func (s *Service) mutate(ctx context.Context, tx pgx.Tx, u Identity, cmd Command
 		if in.Decision != "resolved" && in.Decision != "rejected" {
 			return nil, failure("invalid_argument")
 		}
-		_, e := tx.Exec(ctx, `UPDATE chat_reports SET state=$2,reviewer_id=$3,resolved_at=clock_timestamp() WHERE id=$1 AND state IN('open','in_review')`, in.ID, in.Decision, u.ID)
+		var reporter int64
+		e := tx.QueryRow(ctx, `UPDATE chat_reports SET state=$2,reviewer_id=$3,resolved_at=clock_timestamp()
+			WHERE id=$1 AND state IN('open','in_review') RETURNING reporter_id`, in.ID, in.Decision, u.ID).Scan(&reporter)
+		if e == pgx.ErrNoRows {
+			return map[string]any{"status": in.Decision}, nil
+		}
 		if e != nil {
 			return nil, e
 		}
+		if e = chatNotice(ctx, tx, reporter, "report_decided", in.ID, "Ваша жалоба рассмотрена", map[string]any{"decision": in.Decision}); e != nil {
+			return nil, e
+		}
+		if e = event(ctx, tx, "moderation.changed", "", reporter, ""); e != nil {
+			return nil, e
+		}
 		return map[string]any{"status": in.Decision}, audit(ctx, tx, u.ID, 0, nil, "report.resolve", in.ID, in.Reason)
+
 	case "notification.read":
 		_, e := tx.Exec(ctx, `UPDATE chat_notifications SET seen_at=clock_timestamp() WHERE user_id=$1 AND id=ANY($2::uuid[])`, u.ID, in.IDs)
 		return map[string]any{"status": "read"}, e
@@ -293,6 +306,12 @@ func (s *Service) sourceAction(ctx context.Context, tx pgx.Tx, u Identity, cmd C
 			if e = audit(ctx, tx, u.ID, author, c.Company, "message.moderated", in.ID, reason); e != nil {
 				return nil, e
 			}
+			if e = chatNotice(ctx, tx, author, "message_moderated", in.ID, "Модератор удалил ваше сообщение", nil); e != nil {
+				return nil, e
+			}
+			if e = event(ctx, tx, "moderation.changed", "", author, ""); e != nil {
+				return nil, e
+			}
 		}
 		if _, e = tx.Exec(ctx, `DELETE FROM chat_messages WHERE id=$1 AND channel_id=$2`, in.ID, channel); e != nil {
 			return nil, e
@@ -367,7 +386,13 @@ func (s *Service) moderate(ctx context.Context, tx pgx.Tx, u Identity, cmd Comma
 	if _, e = tx.Exec(ctx, `SELECT user_id FROM chat_corporation_mute_state WHERE company_id=$1 AND user_id=$2 FOR UPDATE`, company, target); e != nil {
 		return nil, e
 	}
+	var reference *string
+	var expires time.Time
 	if cmd.Type == "unmute" {
+		if e = tx.QueryRow(ctx, `SELECT current_mute_id::text FROM chat_corporation_mute_state
+			WHERE company_id=$1 AND user_id=$2 AND expires_at>clock_timestamp()`, company, target).Scan(&reference); e != nil && e != pgx.ErrNoRows {
+			return nil, e
+		}
 		if _, e = tx.Exec(ctx, `UPDATE chat_corporation_mutes SET lifted_at=clock_timestamp() WHERE id=(SELECT current_mute_id FROM chat_corporation_mute_state WHERE company_id=$1 AND user_id=$2)`, company, target); e != nil {
 			return nil, e
 		}
@@ -389,10 +414,24 @@ func (s *Service) moderate(ctx context.Context, tx pgx.Tx, u Identity, cmd Comma
 		if _, e = tx.Exec(ctx, `INSERT INTO chat_corporation_mutes(id,company_id,user_id,actor_id,duration_sec,reason,expires_at) VALUES($1,$2,$3,$4,$5,$6,clock_timestamp()+make_interval(secs=>$5::integer))`, id, company, target, u.ID, in.Duration, reason); e != nil {
 			return nil, e
 		}
-		_, e = tx.Exec(ctx, `UPDATE chat_corporation_mute_state SET current_mute_id=$3,expires_at=clock_timestamp()+make_interval(secs=>$4::integer),changed_at=clock_timestamp() WHERE company_id=$1 AND user_id=$2`, company, target, id, in.Duration)
+		reference = &id
+		e = tx.QueryRow(ctx, `UPDATE chat_corporation_mute_state SET current_mute_id=$3,expires_at=clock_timestamp()+make_interval(secs=>$4::integer),changed_at=clock_timestamp()
+			WHERE company_id=$1 AND user_id=$2 RETURNING expires_at`, company, target, id, in.Duration).Scan(&expires)
 	}
 	if e != nil {
 		return nil, e
+	}
+	if reference != nil {
+		kind, message := "moderation_mute", "В корпоративном чате ограничена отправка сообщений"
+		data := map[string]any{"company": company}
+		if cmd.Type == "unmute" {
+			kind, message = "moderation_unmute", "Ограничение чата снято"
+		} else {
+			data["expires_at"] = expires
+		}
+		if e = chatNotice(ctx, tx, target, kind, *reference, message, data); e != nil {
+			return nil, e
+		}
 	}
 	if e = audit(ctx, tx, u.ID, target, &company, cmd.Type, "", reason); e != nil {
 		return nil, e

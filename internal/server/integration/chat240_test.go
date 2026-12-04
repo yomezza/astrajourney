@@ -144,6 +144,15 @@ func TestChat240Transactions(t *testing.T) {
 	m := run(b, lb, "message.send", map[string]any{"kind": "global", "body": "Moderated test"})["message_id"].(string)
 	run(c, lc, "favorite.copy", map[string]any{"id": m})
 	run(a, la, "message.delete", map[string]any{"id": m, "reason": "Spam"})
+	notices, e := s.Query(f.ctx, b, "notifications", chat.Target{}, "", "", "")
+	if e != nil {
+		t.Fatal(e)
+	}
+	encoded, e := json.Marshal(notices)
+	if e != nil || !strings.Contains(string(encoded), "message_moderated") || strings.Contains(string(encoded), "Moderated test") {
+		t.Fatalf("moderation notice missing or contains the erased text: %s (%v)", encoded, e)
+	}
+
 	if f.integer(`SELECT count(*) FROM chat_saved_items WHERE source_message_id=$1`, m) != 0 {
 		t.Fatal("moderation copy survived")
 	}

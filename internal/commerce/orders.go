@@ -3,6 +3,7 @@ package commerce
 import (
 	"context"
 	"errors"
+	"fmt"
 	"time"
 
 	"github.com/jackc/pgx/v5"
@@ -117,7 +118,12 @@ func (a *Service) EconomyCommand(ctx context.Context, tx pgx.Tx, u account.User,
 			return true, err
 		}
 		_, err := tx.Exec(ctx, `INSERT INTO surveys(user_id,star,source) SELECT $1,unnest($2::int[]),'purchased' ON CONFLICT DO NOTHING`, u.ID, systems)
-		return true, err
+		if err != nil {
+			return true, err
+		}
+		return true, events.Notify(ctx, tx, seller, "survey_sold", fmt.Sprintf("%d:%d", in.ID, u.ID), "success",
+			fmt.Sprintf("Разведданные куплены. Зачислено %d кр.", price),
+			map[string]any{"offer": in.ID, "star": star, "station": station, "credited": price})
 	case "order_sell":
 		if !fleet.Docked(*s) || in.Price < 1 || in.Quantity < 1 {
 			return true, errors.New("Стыкуйтесь со станцией и укажите количество и цену")
@@ -317,10 +323,19 @@ func completeDelivery(ctx context.Context, tx pgx.Tx, id, owner, carrier int64, 
 		return err
 	}
 	for _, uid := range []int64{owner, carrier} {
-		if err = events.RecordEvent(ctx, tx, uid, "delivery_complete", map[string]any{"delivery": id, "star": to, "resource": res, "quantity": q}); err != nil {
+		data := map[string]any{"delivery": id, "star": to, "station": station, "resource": res, "quantity": q}
+		if uid == carrier {
+			var reward, collateral int64
+			if err = tx.QueryRow(ctx, `SELECT reward,collateral FROM deliveries WHERE id=$1`, id).Scan(&reward, &collateral); err != nil {
+				return err
+			}
+			data["reward"], data["collateral_returned"] = reward, min(collateral, pay-reward)
+		}
+		if err = events.RecordEvent(ctx, tx, uid, "delivery_complete", data); err != nil {
 			return err
 		}
 	}
+
 	return nil
 }
 
@@ -364,6 +379,10 @@ func (a *Service) AdvanceLogistics(ctx context.Context) error {
 		if ok, e := wallet.Room(ctx, tx, d.carrier, d.reward); e != nil {
 			return e
 		} else if !ok {
+			if err = events.Notify(ctx, tx, d.owner, "settlement_pending", fmt.Sprintf("delivery:%d", d.id), "warning",
+				"Расчёт по доставке ожидает зачисления", map[string]any{"delivery": d.id, "amount": d.reward}); err != nil {
+				return err
+			}
 			continue
 		}
 		if err = completeDelivery(ctx, tx, d.id, d.owner, d.carrier, d.star, d.station, d.res, d.q, d.reward); err != nil {
@@ -401,6 +420,10 @@ func (a *Service) AdvanceLogistics(ctx context.Context) error {
 		if ok, e := wallet.Room(ctx, tx, d.owner, refund); e != nil {
 			return e
 		} else if !ok {
+			if err = events.Notify(ctx, tx, d.owner, "settlement_pending", fmt.Sprintf("delivery:%d", d.id), "warning",
+				"Возврат по доставке ожидает свободного места в кошельке", map[string]any{"delivery": d.id, "amount": refund}); err != nil {
+				return err
+			}
 			continue
 		}
 		if d.status == "open" {
@@ -443,6 +466,10 @@ func (a *Service) AdvanceLogistics(ctx context.Context) error {
 		if ok, e := wallet.Room(ctx, tx, d.owner, d.reward); e != nil {
 			return e
 		} else if !ok {
+			if err = events.Notify(ctx, tx, d.owner, "settlement_pending", fmt.Sprintf("reservation:%d", d.id), "warning",
+				"Возврат за бронь ожидает свободного места в кошельке", map[string]any{"reservation": d.id, "amount": d.reward}); err != nil {
+				return err
+			}
 			continue
 		}
 		if _, err = tx.Exec(ctx, `UPDATE local_markets SET stock=jsonb_set(stock,ARRAY[$2::text],to_jsonb(COALESCE((stock->>$2)::int,0)+$3)) WHERE star=$1 AND station=$4`, d.star, d.res, d.q, d.station); err != nil {
@@ -452,6 +479,11 @@ func (a *Service) AdvanceLogistics(ctx context.Context) error {
 			return err
 		}
 		if _, err = tx.Exec(ctx, `UPDATE reservations SET status='cancelled' WHERE id=$1`, d.id); err != nil {
+			return err
+		}
+		if err = events.Notify(ctx, tx, d.owner, "reservation_expired", fmt.Sprint(d.id), "warning",
+			fmt.Sprintf("Срок брони №%d истёк. Возвращено %d кр.", d.id, d.reward),
+			map[string]any{"reservation": d.id, "star": d.star, "station": d.station, "resource": d.res, "quantity": d.q, "refund": d.reward}); err != nil {
 			return err
 		}
 	}

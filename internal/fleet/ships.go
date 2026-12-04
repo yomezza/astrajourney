@@ -12,6 +12,7 @@ import (
 
 	"github.com/yomezza/cosmosimulator/internal/account"
 	"github.com/yomezza/cosmosimulator/internal/commands"
+	"github.com/yomezza/cosmosimulator/internal/events"
 	resourcecatalog "github.com/yomezza/cosmosimulator/internal/resources"
 	"github.com/yomezza/cosmosimulator/internal/universe"
 	"github.com/yomezza/cosmosimulator/internal/wallet"
@@ -244,8 +245,14 @@ func BuyShip(ctx context.Context, tx pgx.Tx, u account.User, s Ship, in commands
 			return err
 		}
 	}
-	_, err = tx.Exec(ctx, `INSERT INTO ships(user_id,star,object_id,active,class,name,fuel) VALUES($1,$2,$3,FALSE,$4,$5,$6)`, u.ID, s.Star, s.ObjectID, c.ID, c.Name, c.Fuel)
-	return err
+	var ship int64
+	err = tx.QueryRow(ctx, `INSERT INTO ships(user_id,star,object_id,active,class,name,fuel) VALUES($1,$2,$3,FALSE,$4,$5,$6) RETURNING id`,
+		u.ID, s.Star, s.ObjectID, c.ID, c.Name, c.Fuel).Scan(&ship)
+	if err != nil {
+		return err
+	}
+	return events.Notify(ctx, tx, u.ID, "ship_bought", fmt.Sprint(ship), "success", fmt.Sprintf("Куплен корабль «%s» за %d кр.", c.Name, price),
+		map[string]any{"ship": ship, "class": c.ID, "price": price, "star": s.Star, "station": s.ObjectID})
 }
 
 func RenameShip(ctx context.Context, tx pgx.Tx, s Ship, name string) error {
