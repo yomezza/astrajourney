@@ -22,10 +22,12 @@ export function initNavigation() {
       Preferences.write("maps-navigation-open", maps.open);
     } catch {}
   };
-  document.getElementById("current-system-map").onclick = () => {
-    Modules.open("galaxy");
-    window.dispatchEvent(new Event("showcurrentsystem"));
-  };
+  for (const button of document.querySelectorAll("#current-system-map,[data-current-system]")) {
+    button.onclick = () => {
+      Modules.open("galaxy");
+      window.dispatchEvent(new Event("showcurrentsystem"));
+    };
+  }
   for (const [id, title, w, h] of [
     ["galaxy", "Галактическая карта", 1280, 800],
     ["ship", "Корабль", 860, 660],

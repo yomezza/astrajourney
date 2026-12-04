@@ -97,7 +97,6 @@ export function initStudio() {
   if (!host) return;
   const shortcut = document.getElementById("studio-shortcut");
   const overview = document.querySelector(".matrix-overview");
-  const headerContext = document.getElementById("matrix-header-context");
   const stripShip = overview.querySelector("[data-studio-ship]");
   const stripOperations = overview.querySelector("[data-studio-operations]");
   shortcut.onclick = () => {
@@ -125,8 +124,6 @@ export function initStudio() {
     const ship = ownedShips().find(({id}) => id === shipID);
     const context = ship ? shipLabel(ship) : shipID ? `${tr("Корабль недоступен")} · #${shipID}` : "—";
     stripShip.textContent = context;
-    headerContext.lastElementChild.textContent = context;
-    headerContext.hidden = false;
     stripOperations.textContent = activeOperations(ship, Session.data.workbench || {}).length;
   }
 
@@ -757,8 +754,7 @@ export function initStudio() {
     cards.clear();
     mapRequest = dragID = null;
     writing = loading = dirty = failed = conflict = false;
-    host.hidden = shortcut.hidden = headerContext.hidden = true;
-    headerContext.lastElementChild.textContent = "";
+    host.hidden = shortcut.hidden = true;
     stripShip.textContent = stripOperations.textContent = "—";
     host.before(overview);
     host.replaceChildren();

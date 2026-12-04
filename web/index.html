@@ -4,6 +4,7 @@
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width,initial-scale=1" />
     <link rel="icon" data-asset="/favicon.svg" href="/assets/sha256/bba514c57a746c9a5ec4fe5732eff7f459c82a379a7a708dc3d91ee7ce806e0b/ui/branding/favicon.svg" />
+    <meta name="theme-color" content="#17191e" />
     <title>Astra Journey · Edem</title>
     <link rel="stylesheet" href="styles/tokens.css" />
     <link rel="stylesheet" href="styles/terminal.css" />
@@ -20,6 +21,7 @@
     <link rel="stylesheet" href="styles/equipment.css" />
     <link rel="stylesheet" href="styles/studio.css" />
     <link rel="stylesheet" href="styles/matrix-interface.css" />
+    <link rel="stylesheet" href="styles/pilot-terminal.css" />
     <script type="module" src="bootstrap.js"></script>
   </head>
   <body>
@@ -51,16 +53,26 @@
         </button>
       </section>
     </div>
-    <header>
+    <header class="pilot-topbar">
       <a class="brand" href="/"
-        ><span class="brand-mark" aria-hidden="true"></span>ASTRA JOURNEY <small>MATRIX <b>×</b> STUDIO / ЭДЕМ<span class="brand-version"> · <span data-game-version>…</span></span></small></a
+        ><span class="brand-mark" aria-hidden="true"></span>ASTRA <b>JOURNEY</b> <small><span data-i18n="Терминал пилота">Терминал пилота</span><span class="brand-version"> · <span data-game-version>…</span></span></small></a
       >
+      <div id="pilot-flight" class="pilot-flight" hidden>
+        <button id="pilot-ship" type="button" data-open="ship" data-label="Корабль">
+          <span data-matrix-icon="ship"></span><strong id="pilot-ship-name"></strong>
+        </button>
+        <span id="pilot-flight-status" class="pilot-flight-status"></span>
+      </div>
       <div class="header-actions">
-        <span id="matrix-header-context" class="matrix-header-context" hidden>
-          <span data-i18n="Контекст корабля">Контекст корабля</span>
-          <strong></strong>
-        </span>
-        <button id="matrix-catalog-shortcut" type="button" data-label="Каталог игровых модулей" aria-label="Каталог игровых модулей" data-help="Каталог игровых модулей" data-matrix-icon="catalog" hidden></button>
+        <button id="matrix-catalog-shortcut" type="button" data-label="Каталог игровых модулей" aria-label="Каталог игровых модулей" data-help="Каталог игровых модулей" hidden>
+          <span data-matrix-icon="catalog"></span><span class="pilot-search-label" data-i18n="Поиск разделов">Поиск разделов</span>
+        </button>
+        <div id="pilot-account" class="pilot-account" hidden>
+          <button type="button" class="pilot-balance" data-open="finance" data-label="История финансов" aria-label="История финансов">
+            <span data-matrix-icon="finance"></span><strong id="credits">—</strong><small>CR</small>
+          </button>
+          <span id="balance-change" role="status" aria-live="polite"></span>
+        </div>
         <button id="studio-shortcut" type="button" data-label="Рабочие пространства" aria-label="Рабочие пространства" data-matrix-icon="studio" hidden></button>
         <div
           id="window-switcher"
@@ -76,7 +88,7 @@
           data-label="Уведомления"
           aria-label="Уведомления"
         >
-          ♧<span id="notification-count" hidden></span>
+          <span data-matrix-icon="notifications"></span><span id="notification-count" hidden></span>
         </button>
         <button id="admin-menu" type="button" data-open="administration" hidden>
           <span data-i18n="Панель администратора">Панель администратора</span>
@@ -326,43 +338,53 @@
         </form>
       </section>
       <section id="game" hidden>
-        <div class="matrix-overview">
-          <div class="overview-stats">
-            <article class="panel matrix-channel">
-              <span class="matrix-channel-dot" aria-hidden="true"></span><small id="matrix-connection" data-i18n="Связь установлена">Связь установлена</small>
-            </article>
-            <article class="panel">
-              <span data-matrix-icon="ship"></span><small data-i18n="Корабль">Корабль</small><strong data-studio-ship>—</strong>
-            </article>
-            <article class="panel">
-              <span data-matrix-icon="tasks"></span><small data-i18n="В работе">В работе</small><strong data-studio-operations>—</strong>
-            </article>
-            <article class="panel">
-              <span data-matrix-icon="finance"></span><small><span data-i18n="БАЛАНС">БАЛАНС</span></small
-              ><strong id="credits">—</strong><small>CR</small
-              ><span id="balance-change" role="status" aria-live="polite"></span>
-            </article>
-            <article class="panel matrix-pilot-location">
-              <small><span data-i18n="Местоположение">Местоположение</span></small
-              ><strong id="location">—</strong
-              ><small id="overview-region"></small>
-            </article>
-            <article class="panel">
-              <span data-matrix-icon="system"></span><small class="visually-hidden"
-                ><span data-i18n="Хронология Эдема">Хронология Эдема</span></small
-              ><strong
-                id="star-date"
-                tabindex="0"
-                data-help="Год · день · импульс. 360 дней в году и 1000 импульсов в дне."
-                >—</strong
-              >
-            </article>
-            <article class="panel matrix-notices">
-              <span data-matrix-icon="notifications"></span><small data-i18n="Новые события">Новые события</small><strong data-notification-count>0</strong>
-            </article>
+        <div class="pilot-heading">
+          <h1 data-i18n="Терминал пилота">Терминал пилота</h1>
+          <div class="pilot-map-links">
+            <button type="button" data-current-system>
+              <span data-matrix-icon="system"></span><span data-i18n="Карта текущей системы">Карта текущей системы</span>
+            </button>
+            <button type="button" data-open="galaxy">
+              <span data-matrix-icon="galaxy"></span><span data-i18n="Галактическая карта">Галактическая карта</span>
+            </button>
           </div>
         </div>
-        <section id="studio" hidden></section>
+        <div class="pilot-bridge">
+          <section id="studio" hidden></section>
+          <section class="matrix-overview" aria-labelledby="pilot-overview-title">
+            <div class="pilot-overview-head">
+              <span data-matrix-icon="system"></span>
+              <h2 id="pilot-overview-title" data-i18n="Навигация">Навигация</h2>
+            </div>
+            <div class="overview-stats">
+              <article class="panel matrix-pilot-location">
+                <small data-i18n="Местоположение">Местоположение</small>
+                <strong id="location">—</strong>
+                <small id="overview-region"></small>
+              </article>
+              <article class="panel">
+                <small data-i18n="Контекст корабля">Контекст корабля</small>
+                <strong data-studio-ship>—</strong>
+              </article>
+              <article class="panel">
+                <small data-i18n="В работе">В работе</small>
+                <strong data-studio-operations>—</strong>
+              </article>
+              <article class="panel">
+                <small data-i18n="Хронология Эдема">Хронология Эдема</small>
+                <strong id="star-date" tabindex="0" data-help="Год · день · импульс. 360 дней в году и 1000 импульсов в дне.">—</strong>
+              </article>
+              <article class="panel matrix-notices">
+                <small data-i18n="Новые события">Новые события</small>
+                <strong data-notification-count>0</strong>
+              </article>
+              <article class="panel matrix-channel">
+                <span class="matrix-channel-dot" aria-hidden="true"></span>
+                <small id="matrix-connection" data-i18n="Связь установлена">Связь установлена</small>
+              </article>
+            </div>
+          </section>
+        </div>
         <nav class="matrix-comms-rail" aria-label="Связь">
           <span data-i18n="Связь">Связь</span>
           <button type="button" data-open="chat" data-matrix-icon="chat" aria-label="Чат" data-label="Чат"></button>

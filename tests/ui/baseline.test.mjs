@@ -442,7 +442,7 @@ test("space terminal and system map do not eagerly load planetary code or textur
   );
 });
 
-test("visual contracts preserve thin actions and a square system ID", async (t) => {
+test("pilot terminal uses compact rounded actions while the map keeps its square system ID", async (t) => {
   const g = await game(t, { signedIn: true });
   await g.ready();
   await g.open("galaxy");
@@ -473,7 +473,7 @@ test("visual contracts preserve thin actions and a square system ID", async (t) 
       const s = getComputedStyle(e);
       return { radius: s.borderTopLeftRadius, height: e.offsetHeight };
     });
-  assert.equal(action.radius, "1px");
+  assert.equal(action.radius, "6px");
   assert.ok(action.height >= 26 && action.height <= 30);
 });
 
