@@ -9,11 +9,11 @@
       "goamd64": "v1",
       "cgo_enabled": false,
       "source_ref": "HEAD",
-      "source_commit": "0e1164faa2f2fdf0938266d274e62960b595e9f6",
+      "source_commit": "edb6c893d651b2dc1b7e681ca9540cc139f20916",
       "source_dirty": false,
       "compiler": "go version go1.26.0 linux/amd64",
       "build_label": "v0.31.14",
-      "sha256": "86e9344a23eda8d6fb15856576ccc016bdf819705818588c9433777a238bf96f"
+      "sha256": "0a1648bf3f8a74707d8ed3ffc4366c881e10b8505b4abc139b3bdec8f44d8404"
     },
     {
       "file": "astra-journey-planet-v0.31.14-linux-amd64",
@@ -23,7 +23,7 @@
       "goamd64": "v1",
       "cgo_enabled": false,
       "source_ref": "HEAD",
-      "source_commit": "0e1164faa2f2fdf0938266d274e62960b595e9f6",
+      "source_commit": "edb6c893d651b2dc1b7e681ca9540cc139f20916",
       "source_dirty": false,
       "compiler": "go version go1.26.0 linux/amd64",
       "build_label": "v0.31.14",
@@ -37,7 +37,7 @@
       "goamd64": "v1",
       "cgo_enabled": false,
       "source_ref": "HEAD",
-      "source_commit": "0e1164faa2f2fdf0938266d274e62960b595e9f6",
+      "source_commit": "edb6c893d651b2dc1b7e681ca9540cc139f20916",
       "source_dirty": false,
       "compiler": "go version go1.26.0 linux/amd64",
       "build_label": "v0.31.14",
