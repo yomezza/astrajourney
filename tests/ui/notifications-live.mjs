@@ -163,7 +163,7 @@ try {
   await done();
   await choose(f.ids.arrival);
   await root.getByRole("button", { name: "На карте", exact: true }).click();
-  await page.locator("#window-galaxy[open]").waitFor();
+  await page.locator("#window-galaxy:not([hidden])").waitFor();
   await module("galaxy", false);
   await module("notifications");
   await done();
@@ -171,7 +171,7 @@ try {
   await root
     .getByRole("button", { name: "Открыть поверхность", exact: true })
     .click();
-  await page.locator("#window-galaxy[open] #planet-map").waitFor();
+  await page.locator("#window-galaxy:not([hidden]) #planet-map").waitFor();
   await module("galaxy", false);
   await module("notifications");
   await done();

@@ -11,7 +11,7 @@ test("system and route selectors follow viewed galaxy; market follows the active
     (await import(new URL("./core/world-store.js", document.querySelector('script[type="module"][src$="bootstrap.js"]').src))).acceptWorld(data);
     window.dispatchEvent(new Event("universechange"));
   },g.data.galaxy);
-  await g.open("galaxy");
+  await g.page.locator('#sidebar [data-open="galaxy"]').click();
   await g.page.locator("#map-system-id").click();
   assert.deepEqual(await g.page.locator('.picker-list [role="option"] .system-id').allTextContents(), ["1","3"]);
   await g.page.keyboard.press("Escape");
@@ -53,7 +53,9 @@ test("colony filters, progress, actions and refresh preserve the selected projec
   const data={projects:[{id:1,star:1,planet:1,name:"Haven",status:"building",progress:12,build_ticks:24,owner_user:51,owner:"test_pilot",sector:7},{id:2,star:1,planet:2,name:"Harbor",status:"complete"}]};
   window.__colonyActions=[];
   const options={language:()=>"ru",assetBase:"/",starName:()=>"Test Sol",resourceName:x=>x,onVisit(){},onProject:id=>window.__colonyActions.push(id),onSurface:(s,p)=>window.__colonyActions.push([s,p]),loadSystem:async()=>({star:{name:"Test Sol"},sites:[{id:"planet-1",planet:1,name:"Haven",kind:"Садовый мир"}]})};
-  window.__colonies={root,data,options,mountColonyCatalog};mountColonyCatalog(root,data,options);window.__testApp.Modules.open("colonies");
+  window.__colonies={root,data,options,mountColonyCatalog};
+  window.__testApp.Modules.prepare("colonies", () => mountColonyCatalog(root,data,options));
+  window.__testApp.Modules.open("colonies");
  });
  const root=g.page.locator("#window-colonies");
  assert.equal(await root.locator("progress").getAttribute("value"),"12");

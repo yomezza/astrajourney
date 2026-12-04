@@ -24,9 +24,8 @@ const groups = [
 ];
 const tr = text => I18n.t(text);
 
-export function initModuleCatalog() {
+export function initModuleCatalog(openSection) {
   const trigger = document.getElementById("matrix-catalog-shortcut");
-  const mobile = document.getElementById("matrix-mobile");
   const dialog = node("dialog", undefined, "matrix-launcher");
   dialog.setAttribute("aria-labelledby","matrix-launcher-title");
   const header = node("div",undefined,"matrix-launcher-head");
@@ -52,18 +51,9 @@ export function initModuleCatalog() {
 
   function launch(id) {
     dialog.close();
-    if (id === "system") {
-      document.getElementById("current-system-map").click();
-      return;
-    }
-    if (id === "colonies") {
-      document.getElementById("nav-colonies").click();
-      return;
-    }
-    if (Modules.isOpen(id)) Modules.focus(id);
-    else {
-      Modules.open(id);
-      if (id === "galaxy") window.dispatchEvent(new Event("showgalaxy"));
+    if (!openSection(id)) {
+      if (Modules.isOpen(id)) Modules.focus(id);
+      else Modules.open(id);
     }
   }
   function paint() {
@@ -71,15 +61,6 @@ export function initModuleCatalog() {
     let sections = groups.slice();
     if (Session.data.state?.user.role === "admin")
       sections.push(["Управление", [["administration","Панель администратора"]]]);
-    const items = new Map(sections.flatMap(([,entries]) => entries.map(entry => [entry[0],entry])));
-    const open = Modules.openWindows().map(({id,title}) => items.get(id) || [id,title]);
-    if (open.length) {
-      const openIDs = new Set(open.map(([id]) => id));
-      sections = [
-        ["Открытые окна",open],
-        ...sections.map(([label,entries]) => [label,entries.filter(([id]) => !openIDs.has(id))]),
-      ];
-    }
     results.replaceChildren();
     for (const [label, entries] of sections) {
       const matches = entries.filter(([,name]) => tr(name).toLocaleLowerCase().includes(term));
@@ -104,9 +85,9 @@ export function initModuleCatalog() {
   }
   function show() {
     if (!Session.signedIn || document.querySelector(":modal") || document.body.classList.contains("planet-mode")) return;
-    title.textContent = tr("Каталог игровых модулей");
-    search.placeholder = tr("Поиск модулей");
-    search.setAttribute("aria-label",tr("Поиск модулей"));
+    title.textContent = tr("Поиск разделов");
+    search.placeholder = tr("Поиск разделов");
+    search.setAttribute("aria-label",tr("Поиск разделов"));
     close.setAttribute("aria-label",tr("Закрыть"));
     search.value = "";
     paint();
@@ -133,11 +114,6 @@ export function initModuleCatalog() {
     else if (event.key === "ArrowUp") (cards[index - 1] || search).focus();
     else cards[Math.min(index + 1, cards.length - 1)].focus();
   });
-  mobile.querySelector("[data-launcher]").onclick = show;
-  mobile.querySelector("[data-studio]").onclick = () => {
-    const studio = document.getElementById("studio-shortcut");
-    if (!studio.hidden) studio.click();
-  };
   window.addEventListener("keydown", event => {
     if (event.defaultPrevented || !(event.ctrlKey || event.metaKey) || event.key.toLowerCase() !== "k") return;
     if (!Session.signedIn || document.body.classList.contains("planet-mode")) return;
@@ -145,7 +121,7 @@ export function initModuleCatalog() {
     show();
   });
   window.addEventListener("gamedata", () => {
-    trigger.hidden = mobile.hidden = !Session.signedIn;
+    trigger.hidden = !Session.signedIn;
     if (dialog.open && Session.data.state?.user.role !== "admin" && results.querySelector("[data-admin]")) paint();
   });
   window.addEventListener("moduleclose", () => { if (dialog.open) paint(); });
@@ -155,7 +131,7 @@ export function initModuleCatalog() {
   });
   window.addEventListener("signedout", () => {
     if (dialog.open) dialog.close();
-    trigger.hidden = mobile.hidden = true;
+    trigger.hidden = true;
     results.replaceChildren();
   });
 }

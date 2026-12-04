@@ -51,7 +51,10 @@ async function open(id) {
     id,
   );
   await page.waitForFunction(
-    (id) => document.getElementById("window-" + id)?.open,
+    (id) => {
+      const target = document.getElementById("window-" + id);
+      return target instanceof HTMLDialogElement ? target.open : target?.hidden === false;
+    },
     id,
   );
   await settle();

@@ -47,11 +47,9 @@ async function chat(t) {
               : [];
     return route.fulfill({ json: body });
   });
-  let connected, sockets = 0;
-  const firstSocket = new Promise((resolve) => { connected = resolve; });
+  let sockets = 0;
   await g.page.routeWebSocket("**/chat/ws/v1", (ws) => {
     sockets++;
-    connected();
     ws.send(
       JSON.stringify({
         type: "hello",
@@ -65,13 +63,15 @@ async function chat(t) {
       );
     });
   });
+  const firstSocket = g.page.waitForEvent("websocket", (socket) =>
+    new URL(socket.url()).pathname === "/chat/ws/v1",
+  );
   await g.page.evaluate(() => {
     window.__testApp.session.data.state.chat_enabled = true;
     window.dispatchEvent(new Event("gamedata"));
   });
-  await g.open("chat");
+  await Promise.all([g.open("chat"), firstSocket]);
   await g.page.locator(".chat-msg-text").first().waitFor();
-  await firstSocket;
   return { ...g, socketCount: () => sockets };
 }
 test("chat follows v13 spacing, shared header and compact menus for click and right-click", async (t) => {

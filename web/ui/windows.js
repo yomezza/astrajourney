@@ -10,6 +10,8 @@ import { lineIcon } from "./icons.js";
 export function initWindows() {
   const windows = new Map(),
     links = new Map(), embeddedRoutes = new Map();
+  const pages = new Map();
+  const view = (id) => pages.get(id) ?? windows.get(id);
   let z = 40,
     resetting = false;
   const tr = (s) => I18n.t(s),
@@ -235,9 +237,9 @@ export function initWindows() {
         d.close();
         w.loading.cancel();
         if (w.embedded) {
+          d.classList.remove(w.embedded);
           w.embedded = false;
           d.removeAttribute("role");
-          d.classList.remove("admin-embedded");
           document.body.append(d);
         }
         document
@@ -403,7 +405,12 @@ export function initWindows() {
       });
       let timer;
       const observer = new ResizeObserver(() => {
-        if (!d.open || w.embedded) return;
+        if (!d.open) return;
+        if (w.embedded === "pilot-embedded") {
+          window.dispatchEvent(new CustomEvent("moduleresize", { detail: id }));
+          return;
+        }
+        if (w.embedded) return;
         const r = d.getBoundingClientRect();
         d.classList.toggle(
           "too-small",
@@ -420,6 +427,7 @@ export function initWindows() {
       });
       w.life.listen(window, "resize", () => {
         if (!d.open || narrow(w)) return;
+        if (w.embedded) return;
         d.style.width = Math.min(d.offsetWidth, innerWidth - 12) + "px";
         d.style.height = Math.min(d.offsetHeight, innerHeight - 106) + "px";
         clamp(w);
@@ -443,19 +451,19 @@ export function initWindows() {
       if (w) w.prepare = work;
     },
     wait(id, work) {
-      return windows.get(id)?.loading.wait(work);
+      return view(id)?.loading.wait(work);
     },
     // Background updates reuse the open window without focus, inert content or
     // a readiness overlay. Foreground open/load keeps the full loading boundary.
     update(id, work) {
-      return windows.get(id)?.loading.refresh(work) ?? Promise.resolve(false);
+      return view(id)?.loading.refresh(work) ?? Promise.resolve(false);
     },
     load(id, work) {
       if (document.body.classList.contains("planet-mode") && id !== "chat") return;
-      return windows.get(id)?.show(work);
+      return view(id)?.show(work);
     },
-    signal: (id) => windows.get(id)?.loading.signal,
-    isLoading: (id) => !!windows.get(id)?.loading.pending,
+    signal: (id) => view(id)?.loading.signal,
+    isLoading: (id) => !!view(id)?.loading.pending,
     routeEmbedded(id, open) {
       embeddedRoutes.set(id, open);
     },
@@ -463,17 +471,62 @@ export function initWindows() {
       const w = windows.get(id);
       if (!w || !Session.signedIn || Session.data.state?.user.role !== "admin") return;
       if (!w.embedded && w.dialog.open) w.hide();
-      w.embedded = true;
+      w.embedded = "admin-embedded";
       w.dialog.setAttribute("role", "region");
       w.dialog.classList.add("admin-embedded");
       outlet.append(w.dialog);
       if (!w.dialog.open) w.dialog.show();
       return w.prepareContent();
     },
+    createPage(id, outlet) {
+      const section = node("section", undefined, "pilot-map-page");
+      const content = node("div", undefined, "module-content");
+      section.id = "window-" + id;
+      section.hidden = true;
+      section.append(content);
+      outlet.prepend(section);
+      const loading = moduleLoading(section, content);
+      const emit = (event) => window.dispatchEvent(new CustomEvent(event, { detail: id }));
+      pages.set(id, {
+        loading,
+        isOpen: () => !section.hidden,
+        show(prepare) {
+          if (!Session.signedIn) return;
+          const opening = section.hidden;
+          section.hidden = false;
+          if (opening) emit("modulepageopen");
+          return loading.run(prepare ?? (() => { emit("moduleopen"); }));
+        },
+        hide() {
+          if (section.hidden) return;
+          section.hidden = true;
+          loading.cancel();
+          emit("moduleclose");
+        },
+      });
+      return content;
+    },
+    showPage(id, outlet) {
+      const page = pages.get(id);
+      if (page) return page.isOpen() ? undefined : page.show();
+      const w = windows.get(id);
+      if (!w || !Session.signedIn || document.body.classList.contains("planet-mode")) return;
+      if (w.audience === "admin" && Session.data.state?.user.role !== "admin") return;
+      if (w.embedded && w.embedded !== "pilot-embedded") return;
+      w.embedded = "pilot-embedded";
+      w.dialog.setAttribute("role", "region");
+      w.dialog.classList.add(w.embedded);
+      outlet.append(w.dialog);
+      if (!w.dialog.open) {
+        w.dialog.show();
+        return w.prepareContent();
+      }
+      switcher();
+    },
     open: (id) => {
       if (document.body.classList.contains("planet-mode") && id !== "chat")
         return;
-      return embeddedRoutes.has(id) ? embeddedRoutes.get(id)() : windows.get(id)?.show();
+      return embeddedRoutes.has(id) ? embeddedRoutes.get(id)() : view(id)?.show();
     },
     focus: (id) => {
       const w = windows.get(id);
@@ -486,10 +539,10 @@ export function initWindows() {
     openWindows: () => [...windows].filter(([,w]) =>
       w.dialog.open && !w.embedded && (w.audience !== "admin" || Session.data.state?.user.role === "admin"))
       .map(([id,w]) => ({id,title:w.title})),
-    close: (id) => windows.get(id)?.hide(),
-    isOpen: (id) => !!windows.get(id)?.dialog.open,
+    close: (id) => view(id)?.hide(),
+    isOpen: (id) => pages.get(id)?.isOpen() ?? !!windows.get(id)?.dialog.open,
     closeAll() {
-      for (const w of [...windows.values()]) w.hide();
+      for (const w of [...windows.values(), ...pages.values()]) w.hide();
     },
     clearPrivate() {
       for (const [id, w] of [...windows])

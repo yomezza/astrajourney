@@ -97,6 +97,7 @@ export function initStudio() {
   if (!host) return;
   const shortcut = document.getElementById("studio-shortcut");
   const overview = document.querySelector(".matrix-overview");
+  const headerContext = document.getElementById("matrix-header-context");
   const stripShip = overview.querySelector("[data-studio-ship]");
   const stripOperations = overview.querySelector("[data-studio-operations]");
   shortcut.onclick = () => {
@@ -124,6 +125,8 @@ export function initStudio() {
     const ship = ownedShips().find(({id}) => id === shipID);
     const context = ship ? shipLabel(ship) : shipID ? `${tr("Корабль недоступен")} · #${shipID}` : "—";
     stripShip.textContent = context;
+    headerContext.lastElementChild.textContent = context;
+    headerContext.hidden = false;
     stripOperations.textContent = activeOperations(ship, Session.data.workbench || {}).length;
   }
 
@@ -177,6 +180,7 @@ export function initStudio() {
   }
 
   function frame() {
+    host.before(overview);
     grid = node("div", undefined, "matrix-grid");
     controls = node("div");
     status = node("p");
@@ -605,7 +609,7 @@ export function initStudio() {
     filter();
     catalog.append(catalogHead, search, modules);
     const heading = node("div",undefined,"matrix-workspace-heading");
-    const title = node("h2",w.name,"matrix-workspace-title");
+    const title = node("h1",w.name,"matrix-workspace-title");
     const identity = node("div", undefined, "matrix-workspace-identity");
     const headingLine = node("div", undefined, "matrix-heading-line");
     headingLine.append(title, node("span", "MATRIX × STUDIO", "matrix-wordmark"));
@@ -630,7 +634,7 @@ export function initStudio() {
     manage.addEventListener("toggle", () => editToggle.setAttribute("aria-expanded", String(manage.open)));
     toolbar.append(editToggle);
     tabline.append(tabs, plus);
-    controls.replaceChildren(tabline,heading,manage,catalog);
+    controls.replaceChildren(tabline,heading,overview,manage,catalog);
     refreshStrip();
     grid.classList.toggle("matrix-editing",manage.open);
     drawCards();
@@ -753,8 +757,10 @@ export function initStudio() {
     cards.clear();
     mapRequest = dragID = null;
     writing = loading = dirty = failed = conflict = false;
-    host.hidden = shortcut.hidden = true;
+    host.hidden = shortcut.hidden = headerContext.hidden = true;
+    headerContext.lastElementChild.textContent = "";
     stripShip.textContent = stripOperations.textContent = "—";
+    host.before(overview);
     host.replaceChildren();
   });
 }

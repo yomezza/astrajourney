@@ -7,7 +7,6 @@ test("system background refresh stays interactive and cannot reopen over a plane
  const g=await game(t,{signedIn:true});
  g.data["planet/surface"]=planetFixture();g.data["planet/state"]=planetState();
  await g.ready();
- await g.page.locator('#maps-navigation > summary').click();
  await g.page.locator('#current-system-map').click();
  await g.page.waitForFunction(()=>document.querySelector('#map-breadcrumb')?.textContent.includes('Test Region'));
  const window=g.page.locator('#window-galaxy');
