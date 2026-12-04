@@ -261,7 +261,7 @@ test("notification opens its system on the map before any prior map visit", asyn
   await g.open("notifications");
   await g.page.locator(".notification-compact-open").click();
   await g.page.getByRole("button", { name: "На карте", exact: true }).click();
-  await g.page.waitForSelector("#window-galaxy[open]");
+  await g.page.waitForSelector("#window-galaxy:not([hidden])");
   await g.page.waitForFunction(
     () => document.querySelector("#map-system-id")?.value === "2",
   );
@@ -274,7 +274,6 @@ test("notification opens its system on the map before any prior map visit", asyn
 test("galactic navigation restores galaxy mode after visiting and closing the system map", async (t) => {
   const g = await game(t, { signedIn: true });
   await g.ready();
-  await g.page.locator("#maps-navigation > summary").click();
   await g.page.locator("#current-system-map").click();
   await g.page.waitForFunction(() =>
     document
@@ -344,7 +343,7 @@ test("galactic navigation restores galaxy mode after visiting and closing the sy
 test("late system response cannot override explicit galactic navigation", async (t) => {
   const g = await game(t, { signedIn: true });
   await g.ready();
-  await g.open("galaxy");
+  await g.page.locator('#sidebar [data-open="galaxy"]').click();
   await g.page.waitForSelector("#route-to");
   let reply;
   const blocked = new Promise((resolve) =>
@@ -358,7 +357,6 @@ test("late system response cannot override explicit galactic navigation", async 
       });
     }),
   );
-  await g.page.locator("#maps-navigation > summary").click();
   await g.page.locator("#current-system-map").click();
   await blocked;
   await g.page.locator('#sidebar [data-open="galaxy"]').click();

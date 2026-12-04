@@ -44,36 +44,21 @@ test("offline startup offers retry; a one-character password remains accepted", 
   assert.equal(await g.page.locator("#balance-change").textContent(), "");
 });
 
-test("Maps is initially closed and only the player changes its saved state", async (t) => {
+test("the terminal starts at the current system and keeps navigation during polls", async (t) => {
   const g = await game(t, { signedIn: true });
+  const { page } = g;
   await g.ready();
-  assert.equal(
-    await g.page.locator("#maps-navigation").evaluate((e) => e.open),
-    false,
-  );
-  await g.page.locator("#maps-navigation > summary").click();
-  await g.page.waitForFunction(
-    () => localStorage.getItem("maps-navigation-open") === "true",
-  );
+  const map = page.locator("#pilot-outlet > #window-galaxy:not([hidden])");
+  await map.locator('.galaxy-content[data-map-mode="system"]').waitFor();
+  await page.locator('#sidebar [data-open="galaxy"]').click();
+  await map.locator('.galaxy-content[data-map-mode="galaxy"]').waitFor();
   await g.refresh();
-  await g.page.evaluate(() => window.__testApp.I18n.set("ru"));
-  assert.equal(
-    await g.page.locator("#maps-navigation").evaluate((e) => e.open),
-    true,
-  );
-  await g.page.reload();
+  await page.evaluate(() => window.__testApp.I18n.set("ru"));
+  assert.equal(await map.locator(".galaxy-content").getAttribute("data-map-mode"), "galaxy");
+  await page.reload();
   await g.ready();
-  assert.equal(
-    await g.page.locator("#maps-navigation").evaluate((e) => e.open),
-    true,
-  );
-  await g.page.locator("#maps-navigation > summary").click();
-  await g.page.reload();
-  await g.ready();
-  assert.equal(
-    await g.page.locator("#maps-navigation").evaluate((e) => e.open),
-    false,
-  );
+  await map.locator('.galaxy-content[data-map-mode="system"]').waitFor();
+  assert.equal(await page.locator("#current-system-map").getAttribute("aria-current"), "page");
 });
 
 test("workspace drag, keyboard move, pin, resize, Escape and geometry restoration", async (t) => {
@@ -184,8 +169,8 @@ test("planner counts active jobs per ship, keeps completed jobs in history and p
 test("map filters default other ships off in galaxy and on in system; modes and accounts are independent", async (t) => {
   const g = await game(t, { signedIn: true });
   await g.ready();
-  await g.open("galaxy");
-  await g.page.waitForFunction(() => document.getElementById("route-to"));
+  await g.page.locator('#sidebar [data-open="galaxy"]').click();
+  await g.page.waitForSelector("#route-to");
   const others = g.page.locator('label[data-filter="others"] input');
   await g.page.locator(".map-display-menu > summary").click();
   assert.equal(await others.isChecked(), false);
@@ -212,7 +197,7 @@ test("map filters default other ships off in galaxy and on in system; modes and 
   );
   await g.page.reload();
   await g.ready();
-  await g.open("galaxy");
+  await g.page.locator('#sidebar [data-open="galaxy"]').click();
   await g.page.waitForFunction(() => document.getElementById("route-to"));
   assert.equal(await others.isChecked(), true);
   await g.page.evaluate(() =>
@@ -227,7 +212,7 @@ test("map filters default other ships off in galaxy and on in system; modes and 
   g.data.state.user.id = 52;
   await g.page.reload();
   await g.ready();
-  await g.open("galaxy");
+  await g.page.locator('#sidebar [data-open="galaxy"]').click();
   await g.page.waitForFunction(() => document.getElementById("route-to"));
   assert.equal(await others.isChecked(), false);
 });
@@ -442,10 +427,10 @@ test("space terminal and system map do not eagerly load planetary code or textur
   );
 });
 
-test("visual contracts preserve thin actions and a square system ID", async (t) => {
+test("pilot terminal uses compact rounded actions while the map keeps its square system ID", async (t) => {
   const g = await game(t, { signedIn: true });
   await g.ready();
-  await g.open("galaxy");
+  await g.page.locator('#sidebar [data-open="galaxy"]').click();
   await g.page.waitForFunction(() =>
     document.querySelector("#route-to .system-id"),
   );
@@ -473,7 +458,7 @@ test("visual contracts preserve thin actions and a square system ID", async (t) 
       const s = getComputedStyle(e);
       return { radius: s.borderTopLeftRadius, height: e.offsetHeight };
     });
-  assert.equal(action.radius, "1px");
+  assert.equal(action.radius, "6px");
   assert.ok(action.height >= 26 && action.height <= 30);
 });
 

@@ -51,7 +51,10 @@ async function open(id) {
     id,
   );
   await page.waitForFunction(
-    (id) => document.getElementById("window-" + id)?.open,
+    (id) => {
+      const target = document.getElementById("window-" + id);
+      return target instanceof HTMLDialogElement ? target.open : target?.hidden === false;
+    },
     id,
   );
   await settle();
@@ -111,6 +114,7 @@ try {
     await close(id);
     console.log(`OPEN ru ${id}`);
   }
+  await close("administration");
   await page.locator("#nav-colonies").click();
   await page.waitForSelector("#window-colonies[open]");
   await settle();
@@ -122,9 +126,7 @@ try {
     .getByRole("button", { name: "Переименовать корабль", exact: true })
     .click();
   await settle();
-  assert.ok(
-    (await page.locator("#title-ship").textContent()).includes("Audit Pilgrim"),
-  );
+  await page.locator("#title-ship").filter({ hasText: "Audit Pilgrim" }).waitFor();
   await close("ship");
   await open("logistics");
   await page
@@ -313,7 +315,7 @@ try {
   } finally {
     await reader.close();
   }
-  await close("adminideas");
+  await close("administration");
   await open("corporations");
   const leave = page
     .locator("#window-corporations")
@@ -384,13 +386,12 @@ try {
   await page.waitForSelector("#window-colony-settings[open]");
   await settle();
   await close("colony-settings");
-  await close("gameplay");
+  await close("administration");
   await page.locator("#admin-menu").click();
-  await page.locator('#window-administration [data-category="world"]').click();
   await page.locator("#window-administration").getByRole("button", {name:"Пропустить тик",exact:true}).click();
   await settle();
   assert.equal(await page.locator("#window-administration").getAttribute("open"), "");
-  await page.locator("#window-administration .window-actions button").last().click();
+  await page.locator("#window-administration > .module-titlebar .window-actions button").last().click();
   await open("notifications");
   await page
     .locator("#window-notifications")

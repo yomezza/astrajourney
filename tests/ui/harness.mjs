@@ -181,7 +181,7 @@ export async function game(
   const open = async (id) => {
     await page.evaluate((id) => window.__testApp.Modules.open(id), id);
     await page.waitForFunction(
-      (id) => document.getElementById("window-" + id)?.open,
+      (id) => window.__testApp.Modules.isOpen(id),
       id,
     );
   };

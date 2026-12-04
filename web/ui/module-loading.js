@@ -4,7 +4,7 @@ import { I18n } from "../core/i18n.js";
 
 // One readiness boundary per window. Renderers return their work through
 // Modules.prepare/Modules.wait; the shell also waits for eager DOM images.
-export function moduleLoading(dialog, content) {
+export function moduleLoading(dialog, content, isOpen = () => dialog.open) {
   const overlay = document.createElement("section");
   overlay.className = "module-loading";
   overlay.hidden = true;
@@ -109,7 +109,7 @@ export function moduleLoading(dialog, content) {
     } finally { clearTimeout(timer); }
   }
   function refresh(prepare) {
-    if (!dialog.open || current) return Promise.resolve(false);
+    if (!isOpen() || current) return Promise.resolve(false);
     if (background) {
       background.prepare = prepare;
       background.again = true;
@@ -123,9 +123,9 @@ export function moduleLoading(dialog, content) {
       let accepted;
       do {
         state.again = false;
-        if (signal.aborted || state.epoch !== Session.epoch || !dialog.open) return false;
+        if (signal.aborted || state.epoch !== Session.epoch || !isOpen()) return false;
         accepted = await state.prepare(signal);
-        if (signal.aborted || state.epoch !== Session.epoch || !dialog.open) return false;
+        if (signal.aborted || state.epoch !== Session.epoch || !isOpen()) return false;
         if (accepted !== false) {
           await UI.moduleAssets?.(content);
           await images(signal);

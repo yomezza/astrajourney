@@ -84,6 +84,8 @@ export function initApp() {
       "profile-nick",
       "welcome-name",
       "credits",
+      "pilot-ship-name",
+      "pilot-flight-status",
       "location",
       "overview-region",
       "overview-company",
@@ -101,6 +103,8 @@ export function initApp() {
       "game",
       "sidebar",
       "profile-menu",
+      "pilot-flight",
+      "pilot-account",
       "admin-menu",
       "notifications-button",
     ])
@@ -115,6 +119,8 @@ export function initApp() {
       "game",
       "sidebar",
       "profile-menu",
+      "pilot-flight",
+      "pilot-account",
       "notifications-button",
     ])
       $(id).hidden = false;
@@ -122,6 +128,15 @@ export function initApp() {
     if (state.user.role !== "admin") Modules.closeAudience("admin");
     $("profile-nick").textContent = state.user.username;
     $("welcome-name").textContent = state.user.username;
+    const ship = expedition.ship;
+    const flight = $("pilot-flight-status");
+    const underway = ship.destination || ship.local_target;
+    flight.dataset.tone = underway ? "working" : ship.position_mode === "docked" ? "ready" : "quiet";
+    flight.textContent = t(
+      ship.destination ? "В пути" : ship.local_target ? "Манёвр" :
+        ship.position_mode === "docked" ? "Состыкован" : "На позиции",
+    );
+    $("pilot-ship-name").textContent = ship.name || t(ship.spec?.name || "Корабль");
     const company = $("overview-company");
     company.className = profile.company_tag ? "corp-badge" : "muted";
     company.style.color = profile.company_color || "";

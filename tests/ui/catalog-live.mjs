@@ -206,7 +206,7 @@ try {
   await search.fill("");
   await studies.locator('.study-entry[data-star="2"]').click();
   await click(studies.locator(".studies-current"), "На карте");
-  await page.locator("#window-galaxy[open]").waitFor();
+  await page.locator("#window-galaxy:not([hidden])").waitFor();
   await close("galaxy");
   await close("studies");
   await page.locator("#nav-colonies").click();
@@ -248,7 +248,7 @@ try {
   await page.locator("#window-confirm").waitFor({ state: "hidden" });
   await close("colony-project-" + fixture.funding);
   await click(colonies, "Поверхность планеты");
-  await page.locator("#window-galaxy[open] #planet-map").waitFor();
+  await page.locator("#window-galaxy:not([hidden]) #planet-map").waitFor();
   await close("galaxy");
   await colonies.locator(".colony-catalog-refunds button").first().click();
   await page.waitForFunction(
