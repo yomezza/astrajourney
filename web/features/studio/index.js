@@ -177,7 +177,6 @@ export function initStudio() {
   }
 
   function frame() {
-    host.before(overview);
     grid = node("div", undefined, "matrix-grid");
     controls = node("div");
     status = node("p");
@@ -606,7 +605,7 @@ export function initStudio() {
     filter();
     catalog.append(catalogHead, search, modules);
     const heading = node("div",undefined,"matrix-workspace-heading");
-    const title = node("h1",w.name,"matrix-workspace-title");
+    const title = node("h2",w.name,"matrix-workspace-title");
     const identity = node("div", undefined, "matrix-workspace-identity");
     const headingLine = node("div", undefined, "matrix-heading-line");
     headingLine.append(title, node("span", "MATRIX × STUDIO", "matrix-wordmark"));
@@ -631,7 +630,7 @@ export function initStudio() {
     manage.addEventListener("toggle", () => editToggle.setAttribute("aria-expanded", String(manage.open)));
     toolbar.append(editToggle);
     tabline.append(tabs, plus);
-    controls.replaceChildren(tabline,heading,overview,manage,catalog);
+    controls.replaceChildren(tabline,heading,manage,catalog);
     refreshStrip();
     grid.classList.toggle("matrix-editing",manage.open);
     drawCards();
@@ -756,7 +755,6 @@ export function initStudio() {
     writing = loading = dirty = failed = conflict = false;
     host.hidden = shortcut.hidden = true;
     stripShip.textContent = stripOperations.textContent = "—";
-    host.before(overview);
     host.replaceChildren();
   });
 }

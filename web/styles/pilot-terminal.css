@@ -330,3 +330,24 @@ body:has(#game:not([hidden])) > footer { background: var(--pilot-nav); border-co
   .pilot-topbar .pilot-account { display: none; }
   .pilot-topbar #matrix-catalog-shortcut { display: none; }
 }
+
+#studio {
+  --studio-muted: var(--pilot-muted);
+  --studio-surface: var(--pilot-panel);
+}
+#studio .matrix-workspace-heading h2 {
+  margin: 0;
+  font: 680 clamp(18px, 2vw, 25px)/1.2 system-ui, sans-serif;
+}
+#studio .matrix-card-bar h2 {
+  font: 620 12px/1.3 system-ui, sans-serif;
+}
+#studio .matrix-card-bar h2 .line-icon { color: var(--pilot-amber-light); }
+#studio :is(.matrix-action,.matrix-catalog) {
+  border-color: var(--pilot-control-border);
+  background: var(--pilot-control);
+}
+#studio .matrix-action:hover { border-color: var(--pilot-selected-border); background: var(--pilot-selected); }
+#studio .matrix-catalog { border-radius: 9px; background: var(--pilot-panel); }
+#studio .matrix-card :is(th,td) { border-color: var(--pilot-border); }
+#studio .matrix-card th { color: var(--pilot-muted); }
