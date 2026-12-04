@@ -47,7 +47,11 @@ async function chat(t) {
               : [];
     return route.fulfill({ json: body });
   });
+  let connected, sockets = 0;
+  const firstSocket = new Promise((resolve) => { connected = resolve; });
   await g.page.routeWebSocket("**/chat/ws/v1", (ws) => {
+    sockets++;
+    connected();
     ws.send(
       JSON.stringify({
         type: "hello",
@@ -67,7 +71,8 @@ async function chat(t) {
   });
   await g.open("chat");
   await g.page.locator(".chat-msg-text").first().waitFor();
-  return g;
+  await firstSocket;
+  return { ...g, socketCount: () => sockets };
 }
 test("chat follows v13 spacing, shared header and compact menus for click and right-click", async (t) => {
   const g = await chat(t),
@@ -235,8 +240,7 @@ test("chat follows v13 spacing, shared header and compact menus for click and ri
 test("Planet Mode reuses a docked chat, draft and transport, then restores home docking", async (t) => {
   const g = await chat(t),
     root = g.page.locator(".chat-root");
-  let additionalSockets = 0;
-  g.page.on("websocket", () => additionalSockets++);
+  const initialSockets = g.socketCount();
   const element = await root.elementHandle();
   await root.locator("textarea").fill("Черновик до высадки");
   await root.getByRole("button", { name: "На главную", exact: true }).click();
@@ -280,5 +284,5 @@ test("Planet Mode reuses a docked chat, draft and transport, then restores home 
     true,
   );
   assert.equal(await g.page.locator(".chat-root").count(), 1);
-  assert.equal(additionalSockets, 0);
+  assert.equal(g.socketCount(), initialSockets);
 });

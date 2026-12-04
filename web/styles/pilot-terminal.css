@@ -69,7 +69,19 @@ body:has(#game:not([hidden])) > header.pilot-topbar {
   scrollbar-width: thin;
 }
 .pilot-topbar #window-switcher:empty { display: none; }
-.pilot-topbar #window-switcher button { white-space: nowrap; flex: none; }
+.pilot-topbar #window-switcher button {
+  white-space: nowrap;
+  flex: none;
+  border-radius: 6px;
+  background: var(--pilot-control);
+  border-color: var(--pilot-control-border);
+  color: var(--pilot-muted);
+}
+.pilot-topbar #window-switcher button.active {
+  background: var(--pilot-selected);
+  border-color: var(--pilot-selected-border);
+  color: var(--pilot-amber-light);
+}
 .pilot-account { position: relative; flex: none; }
 .pilot-account #balance-change { inset: calc(100% + 3px) 0 auto auto; white-space: nowrap; }
 #pilot-ship-name {
@@ -319,16 +331,19 @@ body:has(#game:not([hidden])) > footer { background: var(--pilot-nav); border-co
 @media (max-width: 700px) {
   .pilot-topbar .pilot-flight,
   .pilot-topbar #window-switcher,
-  .pilot-topbar #studio-shortcut { display: none; }
+  body > .pilot-topbar #studio-shortcut { display: none; }
 }
 @media (max-width: 540px) {
-  .pilot-topbar :is(#admin-menu,#matrix-header-chat) { display: none; }
+  body:has(#game:not([hidden])) > .pilot-topbar :is(#admin-menu,#matrix-header-chat) { display: none; }
+  .pilot-topbar .brand { letter-spacing: .08em; }
+  .pilot-topbar .header-actions { gap: 4px; }
+  body > .pilot-topbar #matrix-catalog-shortcut { width: 34px; padding: 0; }
   .pilot-topbar .pilot-account .line-icon { display: none; }
   .pilot-heading { padding-top: 10px; }
 }
 @media (max-width: 350px) {
   .pilot-topbar .pilot-account { display: none; }
-  .pilot-topbar #matrix-catalog-shortcut { display: none; }
+  body > .pilot-topbar #matrix-catalog-shortcut { display: none; }
 }
 
 #studio {
