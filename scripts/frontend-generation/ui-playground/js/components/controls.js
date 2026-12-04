@@ -129,7 +129,7 @@
   Lab.renderers.context=(host,component,variant,config,report)=>{
     const mode=variant.key;
     host.innerHTML=`<div class="context-surface">
-      <img src="assets/objects/object-station.svg" alt="" width="58" height="46">
+      ${LabAssets.image("assets/objects/object-station.svg",'width="58" height="46"')}
       <button class="context-target" type="button" aria-haspopup="menu" aria-expanded="false">
         <strong>ED-0001 · PORT 1</strong><small>Орбитальная станция · Торговый узел</small></button>
       ${button(icon("dots"),'aria-label="Действия станции" aria-haspopup="menu" aria-expanded="false" data-context',"icon-control")}

@@ -29,7 +29,7 @@
   const button=(label,attrs="",cls="control")=>`<button type="button" class="${cls}" ${attrs}>${label}</button>`;
   const field=(label,child)=>`<label class="field"><span>${x(label)}</span>${child}</label>`;
   const select=(name,options,current,attrs="")=>`<select name="${x(name)}" ${attrs}>${options.map(([id,label])=>`<option value="${x(id)}" ${id===current?"selected":""}>${x(label)}</option>`).join("")}</select>`;
-  const picture=(object,cls="")=>object.asset?`<img class="object-picture ${cls}" src="${x(object.asset)}" alt="">`:`<span class="object-code ${cls}">${x(object.code)}</span>`;
+  const picture=(object,cls="")=>object.asset?LabAssets.image(object.asset,`class="object-picture ${cls}"`):`<span class="object-code ${cls}">${x(object.code)}</span>`;
   const empty=(title,text="",symbol="info")=>`<div class="empty-state">${icon(symbol)}<strong>${x(title)}</strong>${text?`<p>${x(text)}</p>`:""}</div>`;
   function download(name,body,type="text/plain;charset=utf-8"){
     const url=URL.createObjectURL(new Blob([body],{type}));

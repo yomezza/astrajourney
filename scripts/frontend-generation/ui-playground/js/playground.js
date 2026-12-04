@@ -115,6 +115,21 @@
     });
   }
   function keepFocus(selector){main.querySelector(selector)?.focus({preventScroll:true});}
+  const cdnButton=document.querySelector("#cdn-toggle");
+  cdnButton.onclick=async()=>{
+    if(cdnButton.getAttribute("aria-pressed")==="true"){
+      LabAssets.disable();
+      cdnButton.setAttribute("aria-pressed","false");
+      notify("Локальная графика");return;
+    }
+    cdnButton.disabled=true;
+    cdnButton.setAttribute("aria-busy","true");
+    const enabled=await LabAssets.enable();
+    cdnButton.disabled=false;
+    cdnButton.removeAttribute("aria-busy");
+    cdnButton.setAttribute("aria-pressed",String(enabled));
+    notify(enabled?"Графика CDN подключена":"CDN недоступен. Используется графика из архива.");
+  };
   query.oninput=renderCatalog;
   groups.addEventListener("toggle",event=>{
     if(event.target.nodeName!=="DETAILS"||query.value.trim())return;

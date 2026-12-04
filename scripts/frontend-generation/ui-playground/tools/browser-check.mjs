@@ -155,5 +155,40 @@ try {
   assert.ok(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth+1));
   assert.deepEqual(errors,[]);
   assert.deepEqual(external,[]);
+  await page.setViewportSize({width:1440,height:940});
+  await page.locator("#catalog-query").fill("");
+  await component("SHIP-INFO-001");
+  await variant("A");
+  const pilot=sample("SHIP-INFO-001-A").locator("img");
+  const toggle=page.locator("#cdn-toggle");
+  const mapPath="/cdn/api/v1/asset-map";
+  const shaft="/assets/sha256/"+"a".repeat(64)+"/space/ships/pilgrim.svg";
+  const broken="/assets/sha256/"+"b".repeat(64)+"/space/ships/forge.svg";
+  await page.route("**"+mapPath,route=>route.fulfill({status:404}));
+  await toggle.click();
+  await page.locator("#toast").getByText(/CDN недоступен/).waitFor();
+  assert.equal(await pilot.getAttribute("src"),"assets/ships/pilgrim.svg");
+  await page.unroute("**"+mapPath);
+  await page.route("**"+mapPath,route=>route.fulfill({json:{schema_version:1,client_contract:"astra-assets-v1",
+    urls:{"/pilgrim.svg":shaft,"/forge.svg":broken,"/wanderer.svg":"https://invalid.example/wanderer.svg"}}}));
+  await page.route("**"+shaft,async route=>{
+    const local=await route.fetch({url:origin+"/assets/ships/pilgrim.svg"});
+    await route.fulfill({response:local});
+  });
+  await page.route("**"+broken,route=>route.fulfill({status:404}));
+  await toggle.click();
+  await page.waitForFunction(()=>document.querySelector("#cdn-toggle").getAttribute("aria-pressed")==="true");
+  assert.equal(await pilot.getAttribute("src"),shaft);
+  const pickerAsset=sample("SHIP-INFO-001-A").locator('select[name="object"]');
+  await pickerAsset.selectOption("wanderer");
+  assert.equal(await pilot.getAttribute("src"),"assets/ships/wanderer.svg");
+  await pickerAsset.selectOption("forge");
+  await page.waitForFunction(()=>document.querySelector('[data-sample="SHIP-INFO-001-A"] img').getAttribute("src")==="assets/ships/forge.svg");
+  await pickerAsset.selectOption("pilgrim");
+  assert.equal(await pilot.getAttribute("src"),shaft);
+  await toggle.click();
+  assert.equal(await pilot.getAttribute("src"),"assets/ships/pilgrim.svg");
+  assert.deepEqual(external,[]);
+  console.log("Проверены карта CDN, запасной SVG при 404, отказ от внешней ссылки и отключение CDN.");
   console.log(`${registry.length} компонентов, ${count} вариантов. Таблицы, меню, формы, диалоги, вкладки, SVG, избранное, TXT, JSON и 390 px проверены.`);
 }finally{await browser.close();}

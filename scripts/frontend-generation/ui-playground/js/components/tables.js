@@ -58,7 +58,7 @@
     function columns(row){
       if(mining){
         const {site,resource}=row;
-        const obj=mode==="D"?`<img class="table-asset" src="${assetFor(site)}" alt="">`:"";
+        const obj=mode==="D"?LabAssets.image(assetFor(site),'class="table-asset"'):"";
         const detail=original?`<details data-original="${row.id}" ${expanded.has(row.id)?"open":""}><summary>${x(site.name)}</summary>
           <p>${x(site.kind)} · ${x(site.quality)} · ${n(site.concentration)}%</p>${action("Информация",row.id,"info")}</details>`:
           mode==="C"||mode==="D"?action(obj+`<span>${x(site.name)}</span>`,row.id,mode==="C"?"select":"expand"):

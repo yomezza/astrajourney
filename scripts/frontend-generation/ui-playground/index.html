@@ -4,7 +4,7 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <meta name="color-scheme" content="dark">
-  <meta http-equiv="Content-Security-Policy" content="default-src 'self' file:; connect-src 'none'; script-src 'self' file:; style-src 'self' file: 'unsafe-inline'; img-src 'self' file: data:; object-src 'none'; base-uri 'none'">
+  <meta http-equiv="Content-Security-Policy" content="default-src 'self' file:; connect-src 'self'; script-src 'self' file:; style-src 'self' file: 'unsafe-inline'; img-src 'self' file: data:; object-src 'none'; base-uri 'none'">
   <title>Astra Journey · UI Component Playground</title>
   <link rel="icon" href="assets/icons/favicon.svg" type="image/svg+xml">
   <link rel="stylesheet" href="css/tokens.css">
@@ -12,6 +12,7 @@
   <link rel="stylesheet" href="css/components/original.css">
   <link rel="stylesheet" href="css/components/demos.css">
   <script defer src="js/catalog-data.js"></script>
+  <script defer src="js/asset-source.js"></script>
   <script defer src="js/helpers.js"></script>
   <script defer src="js/components/tables.js"></script>
   <script defer src="js/components/controls.js"></script>
@@ -27,6 +28,7 @@
       <strong>ASTRA JOURNEY</strong><span>UI Component Playground</span></div>
     <div class="mast-actions">
       <button id="catalog-toggle" class="quiet mobile-only" type="button" aria-controls="catalog" aria-expanded="false">Каталог</button>
+      <button id="cdn-toggle" class="quiet" type="button" aria-pressed="false" title="Получать игровые SVG через CDN">CDN</button>
       <button id="favorites" class="quiet" type="button" aria-pressed="false"></button>
     </div>
   </header>
