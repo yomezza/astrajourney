@@ -485,11 +485,12 @@ export function initWindows() {
       section.hidden = true;
       section.append(content);
       outlet.prepend(section);
-      const loading = moduleLoading(section, content);
+      const isOpen = () => !section.hidden;
+      const loading = moduleLoading(section, content, isOpen);
       const emit = (event) => window.dispatchEvent(new CustomEvent(event, { detail: id }));
       pages.set(id, {
         loading,
-        isOpen: () => !section.hidden,
+        isOpen,
         show(prepare) {
           if (!Session.signedIn) return;
           const opening = section.hidden;

@@ -126,9 +126,7 @@ try {
     .getByRole("button", { name: "Переименовать корабль", exact: true })
     .click();
   await settle();
-  assert.ok(
-    (await page.locator("#title-ship").textContent()).includes("Audit Pilgrim"),
-  );
+  await page.locator("#title-ship").filter({ hasText: "Audit Pilgrim" }).waitFor();
   await close("ship");
   await open("logistics");
   await page

@@ -3,7 +3,7 @@ import {test} from "node:test";
 import {game} from "./harness.mjs";
 import {planetFixture,planetState} from "./planet-fixture.mjs";
 
-test("system background refresh stays interactive and cannot reopen over a planet", async t=>{
+test("system background refresh stays interactive and cannot reopen over a planet", {timeout: 20000}, async t=>{
  const g=await game(t,{signedIn:true});
  g.data["planet/surface"]=planetFixture();g.data["planet/state"]=planetState();
  await g.ready();
