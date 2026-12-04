@@ -53,13 +53,24 @@ func (a *Service) Notifications(w http.ResponseWriter, r *http.Request) {
 			return
 		}
 	}
-	items, err := postgres.QueryMaps(ctx, a.DB, `SELECT * FROM notifications WHERE user_id=$1 ORDER BY id DESC LIMIT 500`, u.ID)
+	const visible = ` FROM notifications n WHERE n.user_id=$1 AND (
+		n.kind NOT IN ('company_finance','company_stock_withdrawn','company_stock_deposit','corporate_building_digest','chat_report_digest','idea_queue_digest','operator_incident','world_admin_change')
+		OR EXISTS(SELECT 1 FROM users u LEFT JOIN companies c ON c.id=u.company_id
+			LEFT JOIN company_roles r ON r.company_id=c.id AND r.id=u.company_role WHERE u.id=$1 AND (
+			(n.kind IN ('idea_queue_digest','operator_incident','world_admin_change') AND u.role='admin')
+			OR (n.kind='chat_report_digest' AND (u.role='admin' OR aj_notice_chat_moderator(u.id)))
+			OR (n.kind='corporate_building_digest' AND EXISTS(SELECT 1 FROM planet_colonies p WHERE p.owner_company=c.id AND p.surface=(n.data->>'surface')::bigint AND p.sector=(n.data->>'sector')::int)
+			  AND (c.owner_id=u.id OR COALESCE(r.permissions,'[]')?'colonize'))
+			OR (c.id=NULLIF(n.data->>'company','')::bigint AND (c.owner_id=u.id
+			  OR COALESCE(r.permissions,'[]')?(CASE WHEN n.kind='company_finance' THEN 'finance' ELSE 'warehouse' END)))
+		)))`
+	items, err := postgres.QueryMaps(ctx, a.DB, `SELECT n.*`+visible+` ORDER BY n.id DESC LIMIT 500`, u.ID)
 	if err != nil {
 		httpkit.Internal(w, err)
 		return
 	}
 	var count, unread int
-	if err = a.DB.QueryRow(ctx, `SELECT count(*),count(*) FILTER(WHERE NOT seen) FROM notifications WHERE user_id=$1`, u.ID).Scan(&count, &unread); err != nil {
+	if err = a.DB.QueryRow(ctx, `SELECT count(*),count(*) FILTER(WHERE NOT seen)`+visible, u.ID).Scan(&count, &unread); err != nil {
 		httpkit.Internal(w, err)
 		return
 	}

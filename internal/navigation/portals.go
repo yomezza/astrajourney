@@ -66,7 +66,7 @@ func (a *Service) portalCommand(ctx context.Context, tx pgx.Tx, u account.User, 
 			}
 		}
 
-		_, err := tx.Exec(ctx, `UPDATE ships SET star=$2,object_id='entry',position_mode='approach',waypoints='[]',reserved_fuel=0 WHERE id=$1`, s.ID, target)
+		_, err := tx.Exec(ctx, `UPDATE ships SET star=$2,object_id='entry',position_mode='approach',waypoints='[]',reserved_fuel=0,route_problem='',route_problem_at=NULL WHERE id=$1`, s.ID, target)
 		return err
 	}
 	if active || in.Amount < 1 || in.Amount > required-contributed {
@@ -102,6 +102,12 @@ func (a *Service) portalCommand(ctx context.Context, tx pgx.Tx, u account.User, 
 			if err = universestore.Save(ctx, tx, &expanded); err != nil {
 				return err
 			}
+		}
+		if _, err = tx.Exec(ctx, `SELECT aj_notice(id,'portal_open','asterion','success','Портал в Астерион открыт',
+			jsonb_build_object('galaxy','Астерион')) FROM users
+			WHERE id<>$1 AND NOT is_bot AND (EXISTS(SELECT 1 FROM portal_contributions c WHERE c.user_id=users.id)
+			OR EXISTS(SELECT 1 FROM notification_preferences p WHERE p.user_id=users.id AND p.options->>'portals'='true')) ORDER BY id`, u.ID); err != nil {
+			return err
 		}
 		return events.RecordEvent(ctx, tx, u.ID, "portal_open", map[string]any{"galaxy": expanded.Definition("asterion").Name})
 	}

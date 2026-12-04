@@ -4,7 +4,10 @@ import (
 	"context"
 	"encoding/json"
 	"errors"
+	"fmt"
+	"github.com/yomezza/cosmosimulator/internal/events"
 	"log"
+	"slices"
 	"strconv"
 	"time"
 
@@ -44,6 +47,7 @@ type landingSnapshot struct {
 	Geography                                   geography.PlanetSurface
 	Claims                                      []territory.Claim
 	Sites                                       []landingSite
+	Issues                                      []landingComponent
 }
 
 // Read a short consistent snapshot. No terrain calculation runs inside this tx.
@@ -54,8 +58,8 @@ func (a *Service) landingSnapshot(ctx context.Context) (*landingSnapshot, error)
 	}
 	defer tx.Rollback(context.Background())
 	var s landingSnapshot
-	var raw []byte
-	err = tx.QueryRow(ctx, `SELECT c.surface,c.geography_revision,c.claims_epoch,c.layout_epoch,s.star,s.planet,s.name,s.data FROM planet_runtime_controls c JOIN planet_surfaces s ON s.id=c.surface WHERE c.state='enabled' AND c.retry_at<=now() AND (c.claims_epoch>c.processed_epoch OR c.issues<>'[]'::jsonb) ORDER BY c.retry_at,c.surface LIMIT 1`).Scan(&s.Surface, &s.Revision, &s.ClaimsEpoch, &s.LayoutEpoch, &s.Star, &s.Planet, &s.Name, &raw)
+	var raw, previousIssues []byte
+	err = tx.QueryRow(ctx, `SELECT c.surface,c.geography_revision,c.claims_epoch,c.layout_epoch,s.star,s.planet,s.name,s.data,c.issues FROM planet_runtime_controls c JOIN planet_surfaces s ON s.id=c.surface WHERE c.state='enabled' AND c.retry_at<=now() AND (c.claims_epoch>c.processed_epoch OR c.issues<>'[]'::jsonb) ORDER BY c.retry_at,c.surface LIMIT 1`).Scan(&s.Surface, &s.Revision, &s.ClaimsEpoch, &s.LayoutEpoch, &s.Star, &s.Planet, &s.Name, &raw, &previousIssues)
 	if errors.Is(err, pgx.ErrNoRows) {
 		return nil, nil
 	}
@@ -63,6 +67,9 @@ func (a *Service) landingSnapshot(ctx context.Context) (*landingSnapshot, error)
 		return nil, err
 	}
 	if err = json.Unmarshal(raw, &s.Geography); err != nil {
+		return nil, err
+	}
+	if err = json.Unmarshal(previousIssues, &s.Issues); err != nil {
 		return nil, err
 	}
 	rows, err := tx.Query(ctx, `SELECT c.id,c.sector,c.owner_user,c.owner_company FROM planet_colonies c JOIN planet_projects p ON p.id=c.project WHERE c.surface=$1 AND p.status='complete' ORDER BY c.sector`, s.Surface)
@@ -241,9 +248,38 @@ func (a *Service) ReconcileLandingSites(ctx context.Context) (applied bool, fail
 		}
 	}
 
+	for _, group := range results {
+		oldIssue := slices.ContainsFunc(s.Issues, func(previous landingComponent) bool {
+			return previous.Owner == group.Owner && slices.Equal(previous.Sectors, group.Sectors)
+		})
+		kind, message, level := "", "", "success"
+		if group.Reason != "" {
+			kind, message, level = "landing_unavailable", group.Reason, "warning"
+		} else if oldIssue && len(group.Sites) > 0 {
+			kind, message = "landing_restored", "Доступ к посадочной площадке восстановлен"
+		}
+		if kind == "" {
+			continue
+		}
+		if kind == "landing_unavailable" && slices.ContainsFunc(s.Issues, func(p landingComponent) bool {
+			return p.Owner == group.Owner && p.Reason == group.Reason && slices.Equal(p.Sectors, group.Sectors)
+		}) {
+			continue
+		}
+		key := fmt.Sprintf("%d:%d:%v", s.Surface, s.LayoutEpoch, group.Sectors)
+		payload := map[string]any{"surface": s.Surface, "star": s.Star, "planet": s.Planet, "sectors": group.Sectors, "sites": group.Sites}
+		if group.Owner.Kind == "user" {
+			err = events.Notify(ctx, tx, group.Owner.ID, kind, key, level, message, payload)
+		} else {
+			err = events.NotifyCompany(ctx, tx, group.Owner.ID, "planetary.enter", kind, key, level, message, payload)
+		}
+		if err != nil {
+			return false, err
+		}
+	}
 	raw, _ := json.Marshal(results)
 	bad, _ := json.Marshal(issues)
-	_, err = tx.Exec(ctx, `UPDATE planet_runtime_controls SET processed_epoch=$2,layout_epoch=layout_epoch+1,policy_version=$3,components=$4,issues=$5,retry_at=now()+interval '60 seconds' WHERE surface=$1`, s.Surface, s.ClaimsEpoch, terrain.PolicyVersion, raw, bad)
+	_, err = tx.Exec(ctx, `UPDATE planet_runtime_controls SET processed_epoch=$2,layout_epoch=layout_epoch+1,policy_version=$3,components=$4,issues=$5,notice_failures=0,retry_at=now()+interval '60 seconds' WHERE surface=$1`, s.Surface, s.ClaimsEpoch, terrain.PolicyVersion, raw, bad)
 	if err != nil {
 		return false, err
 	}
@@ -267,7 +303,7 @@ func (a *Service) RunLandingWorker(ctx context.Context) {
 				var failed *landingWorkError
 				if errors.As(err, &failed) {
 					retry, cancel := context.WithTimeout(ctx, 2*time.Second)
-					_, _ = a.DB.Exec(retry, `UPDATE planet_runtime_controls SET retry_at=now()+interval '15 seconds' WHERE surface=$1`, failed.Surface)
+					_, _ = a.DB.Exec(retry, `UPDATE planet_runtime_controls SET retry_at=now()+interval '15 seconds',notice_failures=LEAST(notice_failures+1,3) WHERE surface=$1`, failed.Surface)
 					cancel()
 				}
 			}

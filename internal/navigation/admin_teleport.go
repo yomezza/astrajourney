@@ -95,7 +95,7 @@ func (a *Service) AdminTeleport(w http.ResponseWriter, r *http.Request) {
 		httpkit.Internal(w, err)
 		return
 	}
-	if _, err = tx.Exec(ctx, `UPDATE ships SET star=$2,object_id='entry',position_mode='approach',destination=NULL,arrival=NULL,departure=NULL,travel_path='[]',local_target=NULL,local_mode=NULL,local_started=NULL,local_arrival=NULL,waypoints='[]',reserved_fuel=0 WHERE id=$1`, s.ID, in.To); err != nil {
+	if _, err = tx.Exec(ctx, `UPDATE ships SET star=$2,object_id='entry',position_mode='approach',destination=NULL,arrival=NULL,departure=NULL,travel_path='[]',local_target=NULL,local_mode=NULL,local_started=NULL,local_arrival=NULL,waypoints='[]',reserved_fuel=0,arrival_notice='',arrival_notice_cost=0,route_problem='',route_problem_at=NULL WHERE id=$1`, s.ID, in.To); err != nil {
 		httpkit.Internal(w, err)
 		return
 	}

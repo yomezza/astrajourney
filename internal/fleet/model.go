@@ -32,6 +32,7 @@ type Ship struct {
 	Mining       MiningStats    `json:"mining"`
 	ReservedFuel int            `json:"reserved_fuel"`
 	Active       bool           `json:"active"`
+	RouteProblem string         `json:"route_problem,omitempty"`
 	Waypoints    []int          `json:"waypoints"`
 }
 

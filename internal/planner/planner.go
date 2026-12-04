@@ -587,6 +587,20 @@ func (a *Service) advanceTask(ctx context.Context, id int64) error {
 	if _, err = tx.Exec(ctx, `UPDATE automation_tasks SET progress=$2,carried=$3,pending=$4,phase=$5,status=$6,error=$7,updated_at=now() WHERE id=$1`, t.ID, t.Progress, t.Carried, t.Pending, t.Phase, t.Status, t.Error); err != nil {
 		return err
 	}
+	if t.Status == "completed" {
+		if _, err = tx.Exec(ctx, `WITH batch AS (
+		 SELECT request_id,result FROM logistics_operations WHERE user_id=$1 AND (result->'tasks') @> jsonb_build_array($2::bigint)
+		), totals AS (
+		 SELECT b.request_id,bool_and(t.status IN ('completed','cancelled')) AS finished,
+		  jsonb_object_agg(t.resource,jsonb_build_object('quantity',t.quantity,'progress',t.progress,'status',t.status)) AS resources
+		 FROM batch b CROSS JOIN LATERAL jsonb_array_elements_text(b.result->'tasks') AS entry(id)
+		 JOIN automation_tasks t ON t.id=entry.id::bigint GROUP BY b.request_id
+		)
+		SELECT aj_notice($1,'logistics_batch',request_id,'success','Завершена партия перевозок',
+		 jsonb_build_object('request',request_id,'ship',$3::bigint,'resources',resources)) FROM totals WHERE finished`, t.User, t.ID, t.Ship); err != nil {
+			return err
+		}
+	}
 	if t.Status == "completed" || t.Status == "paused" {
 		level := "success"
 		message := "Задача выполнена"
@@ -594,10 +608,27 @@ func (a *Service) advanceTask(ctx context.Context, id int64) error {
 			level = "warning"
 			message = "Задача приостановлена"
 		}
-		raw, _ := json.Marshal(map[string]any{"task": t.ID, "ship_name": s.Name, "reason": t.Error})
+		raw, _ := json.Marshal(map[string]any{"task": t.ID, "ship": s.ID, "ship_name": s.Name, "reason": noticeProblem(t.Error),
+			"task_kind": t.Kind, "resource": t.Resource, "quantity": t.Quantity, "progress": t.Progress, "carried": t.Carried,
+			"star": t.DestStar, "station": t.DestStation})
 		if _, err = tx.Exec(ctx, `INSERT INTO notifications(user_id,kind,level,message,data) VALUES($1,'planner',$2,$3,$4)`, t.User, level, message, raw); err != nil {
 			return err
 		}
 	}
 	return tx.Commit(ctx)
+}
+
+func noticeProblem(problem string) string {
+	switch problem {
+	case "Маршрут длиннее запаса топлива", "Недостаточно топлива: добавьте водород в трюм", "Нет допустимого маршрута",
+		"Добыча была прервана. Возобновите задачу", "Трюм заполнен", "Недостаточно товара на складе", "Недостаточно груза",
+		"Склад заполнен", "Станция не найдена", "Недостаточно корпоративных полномочий", "Здесь нет корпоративного склада",
+		"Лимит добычи исчерпан", "Установите подходящий добытчик", "Сначала исследуйте систему",
+		"Приблизьтесь к объекту добычи", "Ресурс отсутствует на планете", "Добыча уже выполняется":
+		return problem
+	case "":
+		return ""
+	default:
+		return "Сервер приостановил задачу. Проверьте её состояние перед возобновлением"
+	}
 }

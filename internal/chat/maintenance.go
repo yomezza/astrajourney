@@ -32,7 +32,26 @@ func (s *Service) Maintain(ctx context.Context) error {
 	}
 	// Expiry changes an invitation view without a user command. Emit durable
 	// targeted invalidations so the shared dedupe never hides that transition.
-	if _, e = tx.Exec(ctx, `WITH expired AS(UPDATE chat_invites SET status='expired',decided_at=clock_timestamp() WHERE status='pending' AND expires_at<=clock_timestamp() RETURNING sender_id,recipient_id) INSERT INTO chat_outbox(event_kind,target_user_id) SELECT 'invite.changed',recipient FROM expired CROSS JOIN LATERAL(VALUES(sender_id),(recipient_id)) audience(recipient) GROUP BY recipient; UPDATE chat_invite_attempts a SET status='expired' FROM chat_invites i WHERE i.id=a.id AND i.status='expired' AND a.status='pending'; INSERT INTO chat_cleanup_jobs(id,kind,scope_id,operation_id) SELECT gen_random_uuid(),'group',c.id::text,gen_random_uuid() FROM chat_conversations c WHERE c.state='pending' AND NOT EXISTS(SELECT 1 FROM chat_invites i WHERE i.conversation_id=c.id AND i.status='pending') AND EXISTS(SELECT 1 FROM chat_invites i WHERE i.conversation_id=c.id) ON CONFLICT DO NOTHING; UPDATE chat_conversations c SET state='deleting' WHERE c.state='pending' AND EXISTS(SELECT 1 FROM chat_cleanup_jobs j WHERE j.kind='group' AND j.scope_id=c.id::text AND j.phase<>'completed')`); e != nil {
+	if _, e = tx.Exec(ctx, `WITH expired AS(UPDATE chat_invites SET status='expired',decided_at=clock_timestamp() WHERE status='pending' AND expires_at<=clock_timestamp() RETURNING id,sender_id,recipient_id),
+ notices AS (INSERT INTO chat_notifications(id,user_id,type,ref_id,message)
+ SELECT gen_random_uuid(),sender_id,'invite_expired',id,'Срок приглашения в чат истёк' FROM expired ON CONFLICT DO NOTHING)
+ INSERT INTO chat_outbox(event_kind,target_user_id) SELECT 'invite.changed',recipient FROM expired CROSS JOIN LATERAL(VALUES(sender_id),(recipient_id)) audience(recipient) GROUP BY recipient; UPDATE chat_invite_attempts a SET status='expired' FROM chat_invites i WHERE i.id=a.id AND i.status='expired' AND a.status='pending'; INSERT INTO chat_cleanup_jobs(id,kind,scope_id,operation_id) SELECT gen_random_uuid(),'group',c.id::text,gen_random_uuid() FROM chat_conversations c WHERE c.state='pending' AND NOT EXISTS(SELECT 1 FROM chat_invites i WHERE i.conversation_id=c.id AND i.status='pending') AND EXISTS(SELECT 1 FROM chat_invites i WHERE i.conversation_id=c.id) ON CONFLICT DO NOTHING; UPDATE chat_conversations c SET state='deleting' WHERE c.state='pending' AND EXISTS(SELECT 1 FROM chat_cleanup_jobs j WHERE j.kind='group' AND j.scope_id=c.id::text AND j.phase<>'completed')`); e != nil {
+		return e
+	}
+	if _, e = tx.Exec(ctx, `WITH expired AS (
+		SELECT st.user_id,st.current_mute_id FROM chat_corporation_mute_state st JOIN users u ON u.id=st.user_id AND u.company_id=st.company_id
+		WHERE st.current_mute_id IS NOT NULL AND st.expires_at<=clock_timestamp()
+		AND NOT EXISTS (SELECT 1 FROM chat_notifications n WHERE n.user_id=st.user_id AND n.type='moderation_expired' AND n.ref_id=st.current_mute_id)
+		ORDER BY st.expires_at LIMIT 100 FOR UPDATE OF st SKIP LOCKED
+	), notices AS (
+		INSERT INTO chat_notifications(id,user_id,type,ref_id,message)
+		SELECT gen_random_uuid(),user_id,'moderation_expired',current_mute_id,'Срок ограничения чата истёк' FROM expired
+		ON CONFLICT DO NOTHING RETURNING user_id
+	), cleared AS (
+		UPDATE chat_corporation_mute_state st SET current_mute_id=NULL FROM expired
+		WHERE st.current_mute_id=expired.current_mute_id
+	)
+	INSERT INTO chat_outbox(event_kind,target_user_id) SELECT 'moderation.changed',user_id FROM notices GROUP BY user_id`); e != nil {
 		return e
 	}
 	// Cosmic owns requests; Chat writes only its data and acknowledgements.
@@ -82,7 +101,7 @@ func (s *Service) Maintain(ctx context.Context) error {
 			}
 			switch kind {
 			case "group":
-				for _, q := range []string{`DELETE FROM chat_notifications WHERE ref_id IN(SELECT id FROM chat_invites WHERE conversation_id::text=$1)`, `DELETE FROM chat_invites WHERE conversation_id::text=$1`, `DELETE FROM chat_members WHERE conversation_id::text=$1`, `DELETE FROM chat_dm_pairs WHERE conversation_id::text=$1`, `DELETE FROM chat_conversations WHERE id::text=$1`} {
+				for _, q := range []string{`DELETE FROM chat_notifications WHERE type<>'invite_expired' AND ref_id IN(SELECT id FROM chat_invites WHERE conversation_id::text=$1)`, `DELETE FROM chat_invites WHERE conversation_id::text=$1`, `DELETE FROM chat_members WHERE conversation_id::text=$1`, `DELETE FROM chat_dm_pairs WHERE conversation_id::text=$1`, `DELETE FROM chat_conversations WHERE id::text=$1`} {
 					if _, e = tx.Exec(ctx, q, scope); e != nil {
 						return e
 					}

@@ -44,7 +44,7 @@ func CompleteMining(ctx context.Context, tx pgx.Tx, tick int64) error {
 		return err
 	}
 	for _, j := range jobs {
-		if err = events.RecordEvent(ctx, tx, j.id, "mining_complete", map[string]any{"resource": j.resource, "quantity": j.q, "ship": j.ship}); err != nil {
+		if err = events.RecordEvent(ctx, tx, j.id, "mining_complete", map[string]any{"resource": j.resource, "quantity": j.q, "ship": j.ship, "task": j.Auto}); err != nil {
 			return err
 		}
 		if _, err = tx.Exec(ctx, `UPDATE ships SET cargo=jsonb_set(cargo,ARRAY[$2::text],to_jsonb(COALESCE((cargo->>$2)::int,0)+$3)) WHERE id=$1`, j.ship, j.resource, j.q); err != nil {

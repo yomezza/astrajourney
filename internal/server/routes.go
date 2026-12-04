@@ -174,6 +174,8 @@ func (a *App) registerTerminalRoutes(m *http.ServeMux) {
 	m.HandleFunc("POST /api/workbench", a.Terminal.Command)
 	m.HandleFunc("GET /api/notifications", a.Notifications.Notifications)
 	m.HandleFunc("POST /api/notifications", a.Notifications.Notifications)
+	m.HandleFunc("GET /api/notifications/preferences", a.Notifications.Preferences)
+	m.HandleFunc("POST /api/notifications/preferences", a.Notifications.Preferences)
 	m.HandleFunc("GET /api/admin/benchmark", a.Benchmark.Benchmark)
 	m.HandleFunc("POST /api/admin/benchmark", a.Benchmark.Benchmark)
 }

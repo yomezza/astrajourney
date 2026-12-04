@@ -76,3 +76,6 @@ INSERT INTO chat_recovery_state(id) VALUES(1) ON CONFLICT DO NOTHING;
 
 CREATE INDEX IF NOT EXISTS chat_outbox_recent ON chat_outbox(created_at,id);
 CREATE INDEX IF NOT EXISTS chat_messages_id ON chat_messages(id);
+
+ALTER TABLE chat_notifications ADD COLUMN IF NOT EXISTS message text NOT NULL DEFAULT '';
+ALTER TABLE chat_notifications ADD COLUMN IF NOT EXISTS data jsonb NOT NULL DEFAULT '{}';

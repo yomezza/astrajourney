@@ -106,7 +106,11 @@ func repriceQueuedRoutes(ctx context.Context, tx pgx.Tx, g *universe.Galaxy) err
 		return err
 	}
 	for _, r := range list {
-		if _, err = tx.Exec(ctx, `UPDATE ships SET reserved_fuel=$2 WHERE id=$1`, r.id, r.cost); err != nil {
+		if _, err = tx.Exec(ctx, `WITH old AS (SELECT id,user_id,reserved_fuel FROM ships WHERE id=$1 AND reserved_fuel<>$2 FOR UPDATE),
+			changed AS (UPDATE ships s SET reserved_fuel=$2 FROM old WHERE s.id=old.id RETURNING old.user_id,old.reserved_fuel)
+			SELECT aj_notice(user_id,'route_fuel_changed',txid_current()::text||':'||$1::bigint,'success',
+			 format('Резерв топлива маршрута изменён: %s → %s',reserved_fuel,$2::integer),
+			 jsonb_build_object('ship',$1::bigint,'old_reserve',reserved_fuel,'reserve',$2::integer)) FROM changed`, r.id, r.cost); err != nil {
 			return err
 		}
 	}
