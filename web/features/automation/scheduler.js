@@ -6,7 +6,7 @@ import { I18n } from "../../core/i18n.js";
 import { api } from "../../core/api.js";
 import { refresh } from "../../core/snapshot-store.js";
 import { notify } from "../../ui/feedback.js";
-import { UI } from "../../ui/runtime.js";
+import { UI, Modules } from "../../ui/runtime.js";
 import { Scheduler } from "../../features/runtime.js";
 
 export function initScheduler() {
@@ -20,6 +20,18 @@ export function initScheduler() {
   };
   let request = 0;
   Object.assign(Scheduler, {
+    async openTask(id, task) {
+      await Modules.open("tasks");
+      if (!task.current()) return;
+      const host = document.querySelector("#window-tasks .planner");
+      const card = host?.querySelector('.planner-item[data-task="' + id + '"]');
+      if (card) {
+        const group = card.closest(".planner-ship");
+        group.hidden = card.hidden = false;
+        group.open = card.open = true;
+        card.querySelector("summary")?.focus();
+      } else if (host) return host.showHistoryTask(id, task.current);
+    },
     async render(root) {
       UI.rememberFolds(root);
       let host = root.querySelector(".planner");
@@ -109,6 +121,7 @@ export function initScheduler() {
         layout.append(compose, side);
         host.append(layout);
         let historyRequest = 0;
+        let historyTarget = null;
         async function loadHistory() {
           const serial = ++historyRequest,
             epoch = Session.epoch;
@@ -138,10 +151,21 @@ export function initScheduler() {
                   " · " +
                   tr(task.status),
               );
+              line.dataset.task = String(task.id);
+              line.tabIndex = -1;
               historyList.append(line);
             }
             if (!tasks.length)
               UI.empty(historyList, "Завершённых задач пока нет");
+            if (historyTarget) {
+              const { id, current } = historyTarget;
+              historyTarget = null;
+              if (current()) {
+                const row = historyList.querySelector('[data-task="' + id + '"]');
+                if (row) row.focus();
+                else notify(tr("Запись больше недоступна."), "warning");
+              }
+            }
           } catch (e) {
             if (epoch === Session.epoch && Session.signedIn)
               notify(e.message, "error");
@@ -149,6 +173,11 @@ export function initScheduler() {
         }
         history.ontoggle = () => {
           if (history.open) loadHistory();
+        };
+        host.showHistoryTask = (id, current) => {
+          historyTarget = { id, current };
+          if (history.open) return loadHistory();
+          history.open = true;
         };
         let generation = 0;
         async function build() {

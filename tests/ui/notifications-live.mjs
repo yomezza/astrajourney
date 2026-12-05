@@ -88,6 +88,17 @@ try {
   await rows.first().waitFor();
   assert.equal(await rows.count(), 500);
   assert.equal((await api("notifications")).count, 516);
+  await menu("Подписки на уведомления");
+  const preferences = page.locator("#window-notification-preferences");
+  await preferences.getByLabel("Вехи развития").check();
+  await preferences.getByLabel("Открытие порталов").check();
+  await preferences.getByRole("button", { name: "Сохранить подписки" }).click();
+  await preferences.getByText("Подписки сохранены").waitFor();
+  const savedPreferences = await api("notifications/preferences");
+  assert.equal(savedPreferences.milestones, true);
+  assert.equal(savedPreferences.portals, true);
+  assert.equal(savedPreferences.guide, false);
+  await module("notification-preferences", false);
   assert.equal(await page.locator("#notification-count").textContent(), "99+");
   assert.equal(
     await root.locator(".notification-compact-count").textContent(),
@@ -187,8 +198,8 @@ try {
   await done();
   assert.equal(
     writes.filter((r) => r.body?.action === "select_ship").length,
-    1,
-    "only the explicit ship action may select a ship",
+    0,
+    "opening a ship from the inbox must not select it",
   );
   // Read one, grouped rendering and server data must agree.
   await root

@@ -1,3 +1,4 @@
+import { Game } from "../runtime.js";
 import { pager } from "../../ui/pager.js";
 import { RequestScope, Session } from "../../core/session.js";
 import { I18n } from "../../core/i18n.js";
@@ -521,6 +522,27 @@ export function initIdeas() {
     player.querySelector('[aria-selected="true"]')?.focus({ preventScroll: true });
     if (tab !== "form") load(tab);
   }
+
+  Game.openIdea = async (id, task) => {
+    for (let page = 1; task.current(); page++) {
+      const data = await api("ideas?scope=mine&sort=newest&page=" + page, undefined, task.signal);
+      if (!task.current()) return;
+      if (data.items.some((item) => item.id === id)) {
+        clearTimeout(searchTimer);
+        if (tab !== "form") stop(tab);
+        tab = "mine";
+        Object.assign(views.mine, {
+          ...initialView(), data, page: data.page, selected: id, mobileDetail: true, loaded: Date.now(),
+        });
+        return Modules.load("ideas", () => {
+          renderPlayer();
+          refreshCategories();
+        });
+      }
+      if (page >= data.pages) break;
+    }
+    if (task.current()) throw new Error(tr("Запись больше недоступна."));
+  };
 
   window.addEventListener("moduleopen", ({ detail: id }) => {
     if (!Session.signedIn) return;

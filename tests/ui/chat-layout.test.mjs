@@ -12,7 +12,7 @@ const message = {
   sent_at: "2026-11-05T10:00:00Z",
   entities: [],
 };
-async function chat(t) {
+async function chat(t, notices = []) {
   const g = await game(t, { signedIn: true });
   await g.page.route("**/chat/api/v1/**", (route) => {
     const path = new URL(route.request().url()).pathname.split("/").at(-1);
@@ -33,7 +33,9 @@ async function chat(t) {
           }
         : path === "roster"
           ? [{ id: "72", name: "TestPilot", tag: "TEST", online: true }]
-          : path === "history"
+          : path === "notifications"
+            ? notices
+            : path === "history"
             ? [message]
             : path === "favorites"
               ? [
@@ -48,7 +50,8 @@ async function chat(t) {
     return route.fulfill({ json: body });
   });
   let sockets = 0;
-  await g.page.routeWebSocket("**/chat/ws/v1", (ws) => {
+  const commands = [];
+  await g.page.routeWebSocket((url) => url.pathname === "/chat/ws/v1", (ws) => {
     sockets++;
     ws.send(
       JSON.stringify({
@@ -58,21 +61,23 @@ async function chat(t) {
     );
     ws.onMessage((raw) => {
       const c = JSON.parse(raw);
+      commands.push(c);
       ws.send(
         JSON.stringify({ type: "ack", request_id: c.request_id, result: {} }),
       );
     });
   });
-  const firstSocket = g.page.waitForEvent("websocket", (socket) =>
-    new URL(socket.url()).pathname === "/chat/ws/v1",
-  );
+  // Playwright installs WebSocket routes at document creation.
+  await g.page.reload();
+  await g.ready();
   await g.page.evaluate(() => {
     window.__testApp.session.data.state.chat_enabled = true;
     window.dispatchEvent(new Event("gamedata"));
   });
-  await Promise.all([g.open("chat"), firstSocket]);
-  await g.page.locator(".chat-msg-text").first().waitFor();
-  return { ...g, socketCount: () => sockets };
+  await g.open("chat");
+  await g.page.locator(".chat-signal.healthy").waitFor();
+  if (!notices.length) await g.page.locator(".chat-msg-text").first().waitFor();
+  return { ...g, socketCount: () => sockets, commands };
 }
 test("chat follows v13 spacing, shared header and compact menus for click and right-click", async (t) => {
   const g = await chat(t),
@@ -285,4 +290,28 @@ test("Planet Mode reuses a docked chat, draft and transport, then restores home 
   );
   assert.equal(await g.page.locator(".chat-root").count(), 1);
   assert.equal(g.socketCount(), initialSockets);
+});
+
+test("chat displays textual notices and acknowledges them only after the player reads them", async (t) => {
+  const special = {
+    id: "00000000-0000-4000-8000-000000000022",
+    type: "private_removed", ref_id: "conversation-without-access",
+    message: "Доступ к приватной группе закрыт", created_at: message.sent_at,
+  };
+  const legacy = { id: "00000000-0000-4000-8000-000000000023", type: "mention", message: "" };
+  const g = await chat(t, [special, legacy]);
+  const { page } = g;
+  const toggle = page.getByRole("button", { name: "Уведомления чата" });
+  await toggle.waitFor();
+  const panel = page.locator("#chat-notice-panel");
+  assert.equal(await panel.isVisible(), false);
+  assert.equal(g.commands.some((cmd) => cmd.payload?.ids?.includes(special.id)), false);
+  await toggle.click();
+  await panel.getByText(special.message).waitFor();
+  assert.equal(await panel.locator("a").count(), 0);
+  assert.equal(g.commands.some((cmd) => cmd.payload?.ids?.includes(special.id)), false);
+  await panel.getByRole("button", { name: "Отметить прочитанным" }).click();
+  await panel.locator(".unread").waitFor({ state: "detached" });
+  const marked = g.commands.filter(({ type }) => type === "notification.read").map(({ payload }) => payload.ids);
+  assert.deepEqual(marked, [[legacy.id], [special.id]]);
 });

@@ -27,48 +27,48 @@ export function createGlobalMarket({
     let target = state.target || d().ship.star + "|" + d().ship.object_id;
     if (!eligible.some((p) => portKey(p) === target))
       target = eligible[0] && portKey(eligible[0]);
-    if (!target) {
-      UI.empty(root, "Нет доступных станций");
-      return;
+    if (!target) UI.empty(root, "Нет доступных станций");
+    else {
+      const stationLabel = n("label");
+      stationLabel.append(n("span", tr("Станция получения")));
+      root.append(stationLabel);
+      stationPicker(stationLabel, eligible, target, (value) => {
+        state.target = value;
+        renderMarket();
+      });
+      const targetPort = eligible.find((p) => portKey(p) === target);
+      root.append(
+        n(
+          "p",
+          tr(targetPort.specialization) +
+            " · " +
+            tr("Ассортимент зависит от станции"),
+          "muted",
+        ),
+      );
+      const layout = n("div", undefined, "master-detail"),
+        list = n("section");
+      layout.append(list);
+      const offers = targetPort.offers || [],
+        offer = offers.find((o) => o.resource === state.resource) || offers[0];
+      list.append(
+        UI.table(
+          ["Ресурс", "В наличии", "Цена"],
+          offers.map((o) => [
+            b(tr(res(o.resource).name), () => {
+              state.resource = o.resource;
+              renderMarket();
+            }),
+            num(o.stock),
+            money(o.buy),
+          ]),
+        ),
+      );
+      if (offer)
+        tradeForm(layout, offer, true, targetPort.star, targetPort.station);
+      root.append(layout);
     }
-    const stationLabel = n("label");
-    stationLabel.append(n("span", tr("Станция получения")));
-    root.append(stationLabel);
-    stationPicker(stationLabel, eligible, target, (value) => {
-      state.target = value;
-      renderMarket();
-    });
-    const targetPort = eligible.find((p) => portKey(p) === target);
-    root.append(
-      n(
-        "p",
-        tr(targetPort.specialization) +
-          " · " +
-          tr("Ассортимент зависит от станции"),
-        "muted",
-      ),
-    );
-    const layout = n("div", undefined, "master-detail"),
-      list = n("section");
-    layout.append(list);
-    const offers = targetPort.offers || [],
-      offer = offers.find((o) => o.resource === state.resource) || offers[0];
-    list.append(
-      UI.table(
-        ["Ресурс", "В наличии", "Цена"],
-        offers.map((o) => [
-          b(tr(res(o.resource).name), () => {
-            state.resource = o.resource;
-            renderMarket();
-          }),
-          num(o.stock),
-          money(o.buy),
-        ]),
-      ),
-    );
-    if (offer)
-      tradeForm(layout, offer, true, targetPort.star, targetPort.station);
-    root.append(layout, n("h3", tr("Мои бронирования")));
+    root.append(n("h3", tr("Мои бронирования")));
     const rows = result.reservations.map((r) => {
       const controls = n("div", undefined, "inline-controls");
       if (r.status === "reserved")
@@ -96,8 +96,7 @@ export function createGlobalMarket({
         controls,
       ];
     });
-    root.append(
-      UI.table(
+    const table = UI.table(
         [
           "ID",
           "Станция",
@@ -109,7 +108,12 @@ export function createGlobalMarket({
           "Действие",
         ],
         rows,
-      ),
     );
+    if (state.reservation) {
+      const index = result.reservations.findIndex((row) => row.id === state.reservation);
+      const row = table.querySelector("tbody")?.rows[index];
+      if (row) row.dataset.noticeTarget = String(state.reservation);
+    }
+    root.append(table);
   };
 }

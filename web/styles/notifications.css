@@ -631,3 +631,30 @@
 #window-notifications button:disabled {
   cursor: default;
 }
+
+.notification-preferences form { display: grid; gap: 12px; }
+.notification-preferences fieldset { display: grid; gap: 7px; min-width: 0; border: 1px solid var(--border); }
+.notification-preferences :is(label,li) { display: flex; align-items: center; gap: 7px; margin: 0; }
+.notification-preferences :is(p,ul) { margin: 0; }
+.notification-preferences ul { display: grid; gap: 5px; padding: 0; list-style: none; }
+.notification-preferences li { justify-content: space-between; }
+.notification-preferences .notice-preference-categories { display: grid; gap: 5px; max-height: 12rem; overflow: auto; }
+.notification-preferences select { max-width: 100%; }
+.notification-preferences button { justify-self: start; }
+@media (max-width: 500px) {
+  .notification-preferences label:has(select) { align-items: start; flex-direction: column; }
+  .notification-preferences li { flex-wrap: wrap; }
+}
+
+.ship-route-problem {
+  padding: 8px;
+  margin-block: 8px;
+  border: 1px solid var(--border);
+  border-inline-start: 2px solid var(--accent);
+}
+.ship-route-problem p { margin: 0 0 5px; }
+[data-notice-target]:focus, .planner-history-list [data-task]:focus {
+  outline: 1px solid var(--accent);
+  outline-offset: -1px;
+}
+.pilot-map-route-notice { padding-inline: 10px; }

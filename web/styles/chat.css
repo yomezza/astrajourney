@@ -2083,3 +2083,21 @@ body.chat-docked .workspace-intro {
   border: 0;
   background: transparent;
 }
+
+.chat-notice-toggle { position: relative; }
+.chat-notice-toggle .chat-count { position: absolute; inset: -3px -4px auto auto; pointer-events: none; }
+.chat-notice-panel {
+  flex: 0 1 auto;
+  max-height: min(230px, 30dvh);
+  overflow: auto;
+  padding: 5px 9px;
+  border-bottom: 1px solid var(--border);
+  background: #131d25;
+}
+.chat-notice { padding: 6px 8px; border-bottom: 1px solid var(--border); }
+.chat-notice:last-child { border-bottom: 0; }
+.chat-notice.unread { box-shadow: inset 2px 0 var(--accent); }
+.chat-notice p { margin: 0 0 3px; overflow-wrap: anywhere; }
+.chat-notice :is(time,button) { font-size: 11px; }
+.chat-notice time { color: var(--muted); }
+.chat-notice button { display: block; margin-top: 4px; }

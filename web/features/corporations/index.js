@@ -544,6 +544,7 @@ export function createCorporations({ roots, act, command }) {
   function renderProjects(root) {
     for (const p of w().projects || []) {
       const card = n("article", undefined, "project-card");
+      card.dataset.noticeTarget = String(p.id);
       card.append(
         n("h3", p.name),
         n("p", tr(p.kind) + " · " + p.star + " · " + tr(p.status)),
@@ -643,6 +644,12 @@ export function createCorporations({ roots, act, command }) {
     renderCorpCreate,
     renderFlagDesign,
     renderProjects,
+    openProject() {
+      corpTab = "projects";
+      selectedCorp = Session.data.profile.company_id;
+      createCorp = false;
+      return Modules.open("corporations");
+    },
     clear,
     close() {
       renderCompanies.invalidate();
