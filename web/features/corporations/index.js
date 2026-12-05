@@ -645,6 +645,7 @@ export function createCorporations({ roots, act, command }) {
     renderFlagDesign,
     renderProjects,
     openProject() {
+      corpScope = "all";
       corpTab = "projects";
       selectedCorp = Session.data.profile.company_id;
       createCorp = false;

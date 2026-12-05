@@ -658,3 +658,4 @@
   outline-offset: -1px;
 }
 .pilot-map-route-notice { padding-inline: 10px; }
+.pilot-map-route-notice button { scroll-margin-block-start: calc(var(--header) + 10px); }

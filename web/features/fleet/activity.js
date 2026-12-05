@@ -1,6 +1,6 @@
 import { I18n } from "../../core/i18n.js";
 
-import { UI } from "../../ui/runtime.js";
+import { UI, Modules } from "../../ui/runtime.js";
 
 import { Game } from "../../features/runtime.js";
 import { world } from "../../core/world-store.js";
@@ -13,9 +13,11 @@ const n = (...args) => UI.node(...args),
 export function routeWarning(ship, { edit = false, onCancel } = {}) {
   const panel = n("section", undefined, "ship-route-problem");
   panel.append(n("p", tr(ship.route_problem), "error"));
-  if (edit) panel.append(b("Изменить маршрут", () =>
-    window.dispatchEvent(new CustomEvent("editshiproute", { detail: ship.id })),
-  ));
+  if (edit) panel.append(b("Изменить маршрут", (event) => {
+    const source = event.currentTarget.closest("dialog");
+    if (source) Modules.close(source.id.slice("window-".length));
+    window.dispatchEvent(new CustomEvent("editshiproute", { detail: ship.id }));
+  }));
   panel.append(b("Отменить оставшийся маршрут", async () => {
     if (await Game.command({ action: "cancel_route", ship: ship.id }))
       onCancel?.();
