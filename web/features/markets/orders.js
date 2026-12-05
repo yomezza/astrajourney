@@ -20,12 +20,11 @@ export function createOrdersMarket({
     tr = (s) => I18n.t(s),
     b = (...args) => UI.button(...args),
     choice = (...args) => UI.choice(...args);
-  return function renderOrders(root, { port, globalMarket }) {
+  return function renderOrders(root, { orders = w().orders || [] }) {
     const layout = n("div", undefined, "master-detail"),
       list = n("section"),
       side = n("aside", undefined, "detail-panel");
     layout.append(list, side);
-    const orders = w().orders || [];
     list.append(
       UI.table(
         ["Ресурс", "Место", "Количество", "Цена"],
@@ -42,6 +41,8 @@ export function createOrdersMarket({
     );
     const selected = orders.find((o) => o.id === state.order);
     if (selected) {
+      side.dataset.noticeTarget = String(selected.id);
+      side.append(n("small", "#" + selected.id, "muted"));
       side.append(
         n("h3", tr(res(selected.resource).name)),
         n("p", selected.seller_name),

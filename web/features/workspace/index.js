@@ -1,3 +1,4 @@
+import { targetUnavailable } from "../notifications/targets.js";
 import { createFleet } from "../fleet/index.js";
 import { createMining } from "../mining/index.js";
 import { createMarkets } from "../markets/index.js";
@@ -20,7 +21,7 @@ import { api } from "../../core/api.js";
 import { refresh } from "../../core/snapshot-store.js";
 import { UI, Modules } from "../../ui/runtime.js";
 import { notify } from "../../ui/feedback.js";
-import { Game, GalaxyAdmin } from "../runtime.js";
+import { Game, GalaxyAdmin, Scheduler } from "../runtime.js";
 import { world, loadWorld } from "../../core/world-store.js";
 
 import { d, w, num, money, known, fly } from "../selectors.js";
@@ -128,8 +129,28 @@ export function initExpedition() {
   });
   const notificationsFeature = createNotifications({
     roots: { notifications: roots.notifications },
-    act,
-    command,
+    targets: {
+      delivery: async (id, task) => {
+        const data = await api("workbench", undefined, task.signal);
+        if (!task.current()) return;
+        const delivery = required(data.deliveries, id);
+        return marketsFeature.deliveryDetails(delivery);
+      },
+      reservation: (id, task) => openMarketTarget("global", "reservation", id, task),
+      order: (id, task) => openMarketTarget("orders", "order", id, task),
+      corporateProject: async (id, task) => {
+        const data = await api("workbench", undefined, task.signal);
+        if (!task.current()) return;
+        required(data.projects, id);
+        await corporationsFeature.openProject();
+        focusTarget(roots.corporations, id, task);
+      },
+      task: (id, task) => Scheduler.openTask(id, task),
+      ship: async (id, task) => {
+        const data = await api("fleet", undefined, task.signal);
+        if (task.current()) return fleetFeature.openShip(required(data.ships, id));
+      },
+    },
   });
   const guideFeature = createGuide({
     roots: { guide: roots.guide },
@@ -184,6 +205,30 @@ export function initExpedition() {
 
   const renderFinance = (...args) => financeFeature.renderFinance(...args);
   const renderPortal = (...args) => portalFeature.renderPortal(...args);
+
+  function required(records, id) {
+    const item = records?.find((record) => record.id === id);
+    if (!item) throw targetUnavailable();
+    return item;
+  }
+
+  function focusTarget(root, id, task) {
+    if (!task.current()) return;
+    const target = root.querySelector('[data-notice-target="' + id + '"]');
+    if (!target) throw targetUnavailable();
+    target.tabIndex = -1;
+    target.focus();
+  }
+
+  async function openMarketTarget(tab, field, id, task) {
+    const global = tab === "global";
+    const data = await api(global ? "market/global" : "workbench", undefined, task.signal);
+    if (!task.current()) return;
+    required(global ? data.reservations : data.orders, id);
+    marketsFeature.show(tab, { [field]: id });
+    await Modules.load("market", () => marketsFeature.renderMarket(data));
+    focusTarget(roots.market, id, task);
+  }
 
   function openMarket(tab) {
     marketsFeature.show(tab);

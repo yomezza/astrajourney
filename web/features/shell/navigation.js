@@ -81,7 +81,10 @@ export function initNavigation() {
     Modules.resetLayout();
     location.reload();
   };
-  settings.append(reset);
+  const subscriptions = node("button", tr("Подписки на уведомления"));
+  subscriptions.type = "button";
+  subscriptions.onclick = () => Modules.open("notification-preferences");
+  settings.append(reset, subscriptions);
   for (const el of settings.querySelectorAll("h3,p,button"))
     el.dataset.i18n = el.textContent;
   window.addEventListener("languagechange", () => {

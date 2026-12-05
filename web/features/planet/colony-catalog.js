@@ -167,6 +167,7 @@ export function mountColonyCatalog(root, data, options) {
         makeAction("Получить возврат", () => options.onRefund(refund)),
       );
       const b = section.lastChild;
+      b.dataset.refund = String(refund.id);
       b.textContent =
         tr("Получить возврат") +
         " · " +

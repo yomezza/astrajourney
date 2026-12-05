@@ -18,8 +18,15 @@ export const categoryNames = {
   corporation: "Корпорация",
   gameplay: "Игровое",
 };
-export const notificationCategory = (item) =>
-  Object.hasOwn(categories, item.kind) ? categories[item.kind] : "system";
+export function notificationCategory({ kind }) {
+  if (Object.hasOwn(categories, kind)) return categories[kind];
+  if (/^(delivery_|reservation_|market_|settlement_|survey_sold$|logistics_)/.test(kind))
+    return "economy";
+  if (/^(company_|colony_|corporate_)/.test(kind)) return "corporation";
+  if (/^(discovery_|quota_|guide_)/.test(kind)) return "research";
+  if (/^(route_|planner_|ship_|landing_|planet_|profile_upgrade$)/.test(kind)) return "gameplay";
+  return "system";
+}
 // The approved A prototype's local monochrome paths, without its mock model.
 const glyphs = {
   system:

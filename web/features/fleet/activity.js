@@ -1,6 +1,6 @@
 import { I18n } from "../../core/i18n.js";
 
-import { UI } from "../../ui/runtime.js";
+import { UI, Modules } from "../../ui/runtime.js";
 
 import { Game } from "../../features/runtime.js";
 import { world } from "../../core/world-store.js";
@@ -10,6 +10,20 @@ import { w, res, fmtTime, fly } from "../../features/selectors.js";
 const n = (...args) => UI.node(...args),
   tr = (s) => I18n.t(s),
   b = (...args) => UI.button(...args);
+export function routeWarning(ship, { edit = false, onCancel } = {}) {
+  const panel = n("section", undefined, "ship-route-problem");
+  panel.append(n("p", tr(ship.route_problem), "error"));
+  if (edit) panel.append(b("Изменить маршрут", (event) => {
+    const source = event.currentTarget.closest("dialog");
+    if (source) Modules.close(source.id.slice("window-".length));
+    window.dispatchEvent(new CustomEvent("editshiproute", { detail: ship.id }));
+  }));
+  panel.append(b("Отменить оставшийся маршрут", async () => {
+    if (await Game.command({ action: "cancel_route", ship: ship.id }))
+      onCancel?.();
+  }));
+  return panel;
+}
 export const shipActivity = (card, s, hasQueue = false) => {
   if (s.destination)
     card.append(
@@ -39,10 +53,12 @@ export const shipActivity = (card, s, hasQueue = false) => {
             .map((id) => world.data?.stars[id - 1]?.name || id)
             .join(" → "),
       ),
-      b("Отменить оставшийся маршрут", () =>
-        Game.command({ action: "cancel_route", ship: s.id }),
-      ),
     );
+  if (s.route_problem) card.append(routeWarning(s, { edit: true }));
+  else if (s.waypoints?.length)
+    card.append(b("Отменить оставшийся маршрут", () =>
+      Game.command({ action: "cancel_route", ship: s.id }),
+    ));
   const research = w().research?.find((j) => j.ship === s.id);
   if (research) {
     card.append(
@@ -69,6 +85,7 @@ export const shipActivity = (card, s, hasQueue = false) => {
     );
   if (
     !hasQueue &&
+    !s.route_problem &&
     !fly(s) &&
     !research &&
     !w().mining?.some((j) => j.ship_id === s.id)

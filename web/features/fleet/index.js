@@ -1,3 +1,4 @@
+import { routeWarning, shipActivity } from "./activity.js";
 import { usedCargo } from "../../core/ship-capacity.js";
 import { moduleTile, packedModules, moduleMime, isModuleDragging } from "../outfitting/index.js";
 import { inPlayerGalaxy } from "../navigation/pickers.js";
@@ -38,6 +39,11 @@ export function createFleet({ roots, act, command }) {
     row = UI.row,
     field = (...args) => drafts.field(UI.field, ...args),
     choice = UI.choice;
+  let inspectedShip;
+  for (const event of ["moduleopen", "moduleclose"])
+    window.addEventListener(event, ({ detail }) => {
+      if (detail === "ship") inspectedShip = undefined;
+    });
   let cargoCategory = "all";
   let cargoSort = "name";
   let yardQuery = "";
@@ -171,9 +177,17 @@ export function createFleet({ roots, act, command }) {
     if (!ship.cargo.agni) return "Нужен водород в трюме выбранного корабля";
     return "1 ед. водорода = до 5 единиц топлива";
   }
-  function renderShip() {
+  function renderShip(fresh) {
     const container = roots.ship,
-      s = d().ship;
+      active = d().ship,
+      s = inspectedShip
+        ? (fresh?.id === inspectedShip ? fresh : Session.data.fleet?.ships?.find(({ id }) => id === inspectedShip))
+        : active;
+    if (!s) {
+      container.replaceChildren();
+      UI.empty(container, "Запись больше недоступна.");
+      return;
+    }
     let layout = container.querySelector(".ship-inline-layout");
     if (!layout) {
       container.replaceChildren();
@@ -206,10 +220,19 @@ export function createFleet({ roots, act, command }) {
       controls = layout.querySelector(".ship-controls");
     reset(root);
     reset(controls);
-    Modules.title(
-      "ship",
-      tr("Корабль") + " · " + shipName(s) + " · " + d().system.name,
-    );
+    const location = s.id === active.id ? d().system.name : world.stars.get(s.star)?.name || "#" + s.star;
+    Modules.title("ship", tr("Корабль") + " · " + shipName(s) + " · " + location);
+    if (inspectedShip && s.id !== active.id) {
+      root.append(n("h3", shipName(s)));
+      row(root, "Местоположение", world.stars.get(s.star)?.name || "#" + s.star);
+      root.append(UI.bar(s.fuel, s.spec.fuel, "Топливо"), UI.bar(usedCargo(s), s.spec.cargo, "Груз"));
+      shipActivity(root, s);
+      controls.append(b("К активному кораблю", () => {
+        inspectedShip = undefined;
+        renderShip();
+      }));
+      return;
+    }
     const ships = Session.data.fleet.ships;
     row(
       root,
@@ -240,6 +263,7 @@ export function createFleet({ roots, act, command }) {
       ),
     );
     root.append(meters);
+    if (s.route_problem) root.append(routeWarning(s, { edit: true }));
     const identity = n("div", undefined, "ship-identity"),
       rename = field(identity, "Название корабля", "ship-rename", s.name);
     rename.maxLength = 40;
@@ -564,6 +588,7 @@ export function createFleet({ roots, act, command }) {
   }
 
   function clear() {
+    inspectedShip = undefined;
     drafts.clear();
     yardQuery = "";
     yardLocation = "";
@@ -577,6 +602,12 @@ export function createFleet({ roots, act, command }) {
     renderCargo,
     refuelReason,
     renderShip,
+    openShip(ship) {
+      return Modules.load("ship", () => {
+        inspectedShip = ship.id;
+        renderShip(ship);
+      });
+    },
     shipStats,
     renderShipyards,
     clear,

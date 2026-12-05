@@ -1287,17 +1287,20 @@ export function initPlanet() {
     }
   }
   let colonyRefresh = 0;
-  function manager(background = false) {
+  function manager(background = false, refundID = 0) {
     if (background) return loadManager(true);
     Modules.create("colonies", "Колонии", 950, 700);
-    return Modules.load("colonies", () => loadManager(false));
+    let target;
+    return Modules.load("colonies", async (signal) => {
+      target = await loadManager(false, refundID, signal);
+    })?.then(() => target?.focus());
   }
-  async function loadManager(background) {
+  async function loadManager(background, refundID = 0, signal) {
     const session = Session.epoch,
       ticket = ++colonyRefresh;
     let data;
     try {
-      data = await api("planet/projects");
+      data = await api("planet/projects", undefined, signal);
       if (!world.data) await loadWorld().catch(() => null);
     } catch (error) {
       if (
@@ -1309,7 +1312,7 @@ export function initPlanet() {
       return;
     }
     if (
-      !Session.signedIn ||
+      signal?.aborted || !Session.signedIn ||
       session !== Session.epoch ||
       ticket !== colonyRefresh ||
       (background && !Modules.isOpen("colonies"))
@@ -1348,7 +1351,11 @@ export function initPlanet() {
           if (result) manager();
         }),
     });
-
+    if (refundID) {
+      const target = root.querySelector('[data-refund="' + refundID + '"]');
+      if (!target) notify(tr("Запись больше недоступна."), "warning");
+      else return target;
+    }
   }
   async function settings(root) {
     const session = Session.epoch;

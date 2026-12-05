@@ -1,5 +1,6 @@
-import { loadPlanet } from "../planet/loader.js";
-import { Session } from "../../core/session.js";
+import { initNotificationPreferences } from "./preferences.js";
+import { noticeActions } from "./targets.js";
+import { RequestScope, Session } from "../../core/session.js";
 import { I18n } from "../../core/i18n.js";
 import { api } from "../../core/api.js";
 import { refresh } from "../../core/snapshot-store.js";
@@ -14,11 +15,14 @@ import {
   notificationTime,
 } from "./presentation.js";
 
-export function createNotifications({ roots, command }) {
+export function createNotifications({ roots, targets }) {
   const n = UI.node,
     tr = (s, params) => I18n.t(s, params),
     b = UI.button;
   const root = roots.notifications;
+  const openPreferences = initNotificationPreferences();
+  const links = new RequestScope(() => Modules.isOpen("notifications"));
+  let opening = false;
   let selected = new Set(),
     filter = "all",
     selecting = false,
@@ -68,7 +72,7 @@ export function createNotifications({ roots, command }) {
       (item.message
         ? tr(item.message) +
           (data.ship_name ? " · " + data.ship_name : "") +
-          (data.reason ? " · " + tr(data.reason) : "")
+          (data.reason && data.reason !== item.message ? " · " + tr(data.reason) : "")
         : "") ||
       tr(
         Object.hasOwn(eventNames, item.kind)
@@ -94,12 +98,11 @@ export function createNotifications({ roots, command }) {
     items().filter((item) => filter === "all" || !item.seen);
   const unread = () => Math.max(0, Number(info().unread) || 0);
   const current = (epoch) => Session.signedIn && epoch === Session.epoch;
-  const label = (item) =>
-    tr(
-      Object.hasOwn(eventNames, item.kind)
-        ? eventNames[item.kind]
-        : "Системное уведомление",
-    );
+  const label = (item) => {
+    const category = notificationCategory(item);
+    return tr(Object.hasOwn(eventNames, item.kind)
+      ? eventNames[item.kind] : category === "system" ? "Системное уведомление" : categoryNames[category]);
+  };
   function countText(element) {
     element.textContent = unread() > 99 ? "99+" : String(unread());
     element.hidden = unread() === 0;
@@ -169,6 +172,8 @@ export function createNotifications({ roots, command }) {
     }
   }
   function closeDetail(restore = true) {
+    links.invalidate();
+    opening = false;
     detailID = null;
     detailKey = "";
     if (!nodes) return;
@@ -324,6 +329,8 @@ export function createNotifications({ roots, command }) {
           },
         ]
       : [
+          { label: "Подписки на уведомления", action: openPreferences },
+          { separator: true },
           {
             label: selecting ? "Завершить выбор" : "Выбрать уведомления",
             disabled: pending,
@@ -475,34 +482,20 @@ export function createNotifications({ roots, command }) {
       () => mutate({ action: "seen", ids: [item.id] }),
       pending || !!item.seen,
     );
-    if (
-      item.kind === "landing_ready" &&
-      item.data?.star &&
-      item.data?.planet_index
-    )
-      action("Открыть поверхность", () =>
-        loadPlanet().then((planet) =>
-          planet.open(item.data.star, item.data.planet_index),
-        ),
-      );
-    if (item.kind === "colony" && item.data?.project)
-      action("Открыть проект", () =>
-        loadPlanet().then((planet) => planet.project(item.data.project)),
-      );
-    if (item.data?.star)
-      action("На карте", () => {
-        Modules.open("galaxy");
-        window.dispatchEvent(
-          new CustomEvent("showstar", { detail: item.data.star }),
-        );
+    for (const [label, run] of noticeActions(item, targets)) {
+      action(label, async () => {
+        if (opening) return;
+        const request = links.begin();
+        opening = true;
+        try {
+          await run(request);
+        } catch (error) {
+          if (request.current()) notify(error.message, "warning");
+        } finally {
+          if (request.current()) opening = false;
+        }
       });
-    if (item.data?.ship)
-      action("Корабль", async () => {
-        if (await command({ action: "select_ship", ship: item.data.ship }))
-          Modules.open("ship");
-      });
-    if (item.kind === "mining_complete")
-      action("Трюм", () => Modules.open("cargo"));
+    }
     action("Удалить уведомление", () =>
       mutate({ action: "delete", ids: [item.id] }),
     );

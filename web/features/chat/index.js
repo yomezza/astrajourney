@@ -1,3 +1,4 @@
+import { chatNotices } from "./notifications.js";
 import { uuid } from "../../core/uuid.js";
 import { Session } from "../../core/session.js";
 import { Preferences } from "../../core/preferences.js";
@@ -152,7 +153,11 @@ export function initChat() {
         ?.classList.remove("module-open");
     } else Modules.close("chat");
   };
-  tools.append(searchToggle, settingsButton, dock, maxWindow, closeWindow);
+  const playerNotices = chatNotices(
+    (id) => client.command("notification.read", { ids: [id] }),
+    showError,
+  );
+  tools.append(searchToggle, playerNotices.button, settingsButton, dock, maxWindow, closeWindow);
   const moderation = button(
     "Модерация",
     () =>
@@ -295,6 +300,7 @@ export function initChat() {
   root.append(
     toolbar,
     tabbar,
+    playerNotices.panel,
     settings,
     searchPanel,
     section,
@@ -561,13 +567,15 @@ export function initChat() {
   async function notifications(connection = client, generation = epoch) {
     const notices = await connection.get("notifications");
     if (generation !== epoch) return;
+    const readable = (item) => typeof item.message === "string" && item.message.trim();
+    playerNotices.update(notices.filter(readable));
     let sound = false;
     const ids = [];
     for (const item of notices) {
       if (item.seen_at || seenIDs.has(item.id)) continue;
       seenIDs.add(item.id);
       sound = true;
-      ids.push(item.id);
+      if (!readable(item)) ids.push(item.id);
     }
     if (sound && sounds.checked) {
       try {
@@ -1367,6 +1375,7 @@ export function initChat() {
     root.querySelector(".chat-emoji-panel")?.remove();
     readIDs.clear();
     seenIDs.clear();
+    playerNotices.clear();
     unresolved = null;
     boot = {};
     textarea.value = "";

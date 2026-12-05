@@ -29,7 +29,7 @@ export function createMarkets({ roots, act, command, renderShipyards }) {
     tr = (s) => I18n.t(s),
     b = UI.button,
     field = (...args) => drafts.field(UI.field, ...args);
-  const state = { tab: "local", resource: "agni", order: null, target: null };
+  const state = { tab: "local", resource: "agni", order: null, reservation: null, target: null };
   let marketRequestID = 0;
   const { tradeForm } = createTradeForm({ field, act, command });
   const { renderDeliveries, deliveryDetails } = createDeliveryMarket({
@@ -56,7 +56,7 @@ export function createMarkets({ roots, act, command, renderShipyards }) {
     () => Session.signedIn && Modules.isOpen("market"),
   );
 
-  async function drawMarket(lease) {
+  async function drawMarket(lease, targetSnapshot) {
     const root = roots.market,
       key = ++marketRequestID,
       epoch = Session.epoch,
@@ -75,7 +75,7 @@ export function createMarkets({ roots, act, command, renderShipyards }) {
     let globalMarket;
     if (tab === "global") {
       try {
-        globalMarket = await api("market/global");
+        globalMarket = targetSnapshot || await api("market/global");
       } catch (error) {
         if (!current()) return false;
         throw error;
@@ -136,7 +136,7 @@ export function createMarkets({ roots, act, command, renderShipyards }) {
       UI.empty(panel, "Управление запасами перенесено в логистику");
       panel.append(b("Открыть логистику", () => Modules.open("logistics")));
     }
-    if (tab === "orders") return views.orders(panel, { port, globalMarket });
+    if (tab === "orders") return views.orders(panel, { orders: targetSnapshot?.orders });
     if (tab === "data") return views.data(panel, { port, globalMarket });
     if (tab === "delivery") {
       renderDeliveries(panel);
@@ -153,7 +153,7 @@ export function createMarkets({ roots, act, command, renderShipyards }) {
     state.moduleRating = "";
     drafts.clear();
     state.resource = "agni";
-    state.order = null;
+    state.order = state.reservation = null;
     marketRequestID = 0;
     renderMarketScope.invalidate();
   }
@@ -164,8 +164,10 @@ export function createMarkets({ roots, act, command, renderShipyards }) {
     renderDeliveries,
     deliveryDetails,
     clear,
-    show(tab) {
+    show(tab, { order, reservation } = {}) {
       state.tab = tab;
+      if (order !== undefined) state.order = order;
+      state.reservation = reservation ?? null;
       marketRequestID++;
     },
     close() {

@@ -1,3 +1,4 @@
+import { routeWarning } from "../fleet/activity.js";
 import { createCartography } from "./cartography.js";
 import { sceneLoop } from "../../core/scene-loop.js";
 import { openPlanet } from "../planet/loader.js";
@@ -144,6 +145,7 @@ export function initGalaxy() {
   const body = e("div", undefined, "map-workspace"),
     mapPanel = e("section", undefined, "pilot-map-panel"),
     panelHead = e("div", undefined, "pilot-map-panel-head"),
+    routeNotice = e("div", undefined, "pilot-map-route-notice"),
     mapCards = e("aside", undefined, "pilot-map-details"),
     panelLabel = e("h2"),
     footer = e("div", undefined, "pilot-map-footer"),
@@ -207,7 +209,8 @@ export function initGalaxy() {
   panelHead.append(panelLabel, tools);
   view.append(canvas);
   footer.append(legend, atlasBadge, atlasStatus);
-  mapPanel.append(panelHead, view, top, footer);
+  routeNotice.hidden = true;
+  mapPanel.append(panelHead, routeNotice, view, top, footer);
   mapCards.append(atlasDock, side);
   body.append(mapPanel, mapCards);
   root.append(body);
@@ -486,7 +489,8 @@ export function initGalaxy() {
     pendingStar = null,
     hoveredSite = null,
     panelTab = "route",
-    routeStops = [];
+    routeStops = [],
+    routeShipID = null;
   function syncMapNavigation() {
     const open = Modules.isOpen("galaxy");
     document
@@ -768,6 +772,14 @@ export function initGalaxy() {
   }
   let atlasSource = null, atlasGalaxy = null, atlasStars = [];
   function syncAtlas() {
+    const ship = Session.data.expedition?.ship;
+    const warning = ship?.route_problem;
+    const warningKey = warning ? ship.id + ":" + warning : "";
+    if (routeNotice.dataset.warning !== warningKey) {
+      routeNotice.dataset.warning = warningKey;
+      routeNotice.replaceChildren(...(warning ? [routeWarning(ship, { edit: true })] : []));
+      routeNotice.hidden = !warning;
+    }
     if (atlasSource !== galaxy || atlasGalaxy !== viewedGalaxy) {
       atlasSource = galaxy; atlasGalaxy = viewedGalaxy;
       atlasStars = galaxy.stars.filter(star => !star.deleted && star.galaxy === viewedGalaxy);
@@ -1179,7 +1191,15 @@ export function initGalaxy() {
       return;
     }
     side.append(e("h3", tr("Планировщик маршрута")));
-    const from = Session.data.expedition?.ship.star || 1;
+    const ship = routeShip();
+    if (!ship) {
+      side.append(e("p", tr("Запись больше недоступна."), "muted"));
+      return;
+    }
+    const from = ship.star;
+    if (routeShipID) side.append(e("p", shipName(ship)));
+    if (ship.route_problem && ship.id !== Session.data.expedition?.ship.id)
+      side.append(routeWarning(ship, { onCancel: () => { routePanel(); draw(); } }));
     UI.row(side, "Отправление", galaxy.stars[from - 1].name);
     const target = systems(selected, (value) => {
       selected = Number(value);
@@ -1213,13 +1233,13 @@ export function initGalaxy() {
     const path = plannedRoute(from, [...routeStops, selected]),
       jumps = path ? path.length - 1 : 0;
     result.textContent = path
-      ? `${jumps} ${tr("переходов")} · ${jumps * (Session.data.expedition.ship.spec?.jump_seconds || 5)} s · ${jumps * (Session.data.expedition.ship.spec?.jump_fuel || 2)} ${tr("Топливо")}`
+      ? `${jumps} ${tr("переходов")} · ${jumps * (ship.spec?.jump_seconds || 5)} s · ${jumps * (ship.spec?.jump_fuel || 2)} ${tr("Топливо")}`
       : tr("Нет пути: системы не связаны гиперкоридорами.");
     side.append(result);
     if (
       path &&
-      jumps * (Session.data.expedition.ship.spec?.jump_fuel || 2) * 2 >
-        Session.data.expedition.ship.fuel
+      jumps * (ship.spec?.jump_fuel || 2) * 2 >
+        ship.fuel
     )
       side.append(
         e("p", tr("Топлива на обратный путь может не хватить"), "error"),
@@ -1230,12 +1250,13 @@ export function initGalaxy() {
         () =>
           Game.command({
             action: "route",
+            ...(routeShipID ? { ship: ship.id } : {}),
             waypoints: [...routeStops, selected],
           }),
         !path ||
           !jumps ||
-          jumps * (Session.data.expedition.ship.spec?.jump_fuel || 2) >
-            Session.data.expedition.ship.fuel,
+          jumps * (ship.spec?.jump_fuel || 2) >
+            ship.fuel,
         "Недостаточно топлива или нет пути",
       ),
     );
@@ -1271,9 +1292,16 @@ export function initGalaxy() {
     }
     return full;
   }
+  function routeShip() {
+    return routeShipID ? fleet().find((ship) => ship.id === routeShipID) : Session.data.expedition?.ship;
+  }
   function updateRoute() {
-    const ship = Session.data.expedition?.ship;
-    if (!ship) return;
+    const ship = routeShip();
+    if (!ship) {
+      route = activeRoute = [];
+      routeKey = "";
+      return;
+    }
     const key = JSON.stringify([
       galaxy.revision,
       ship.id,
@@ -1715,6 +1743,8 @@ export function initGalaxy() {
   }
   inspect.onclick = () => openSystem(Number(system.value));
   function showGalaxy() {
+    if (routeShipID) routeStops = [];
+    routeShipID = null;
     panelTab = "route";
     currentSystemRequested = false;
     pendingStar = null;
@@ -1731,6 +1761,25 @@ export function initGalaxy() {
   }
   back.onclick = showGalaxy;
   window.addEventListener("showgalaxy", showGalaxy);
+  window.addEventListener("editshiproute", async ({ detail: id }) => {
+    const epoch = Session.epoch;
+    await Modules.open("galaxy");
+    if (epoch !== Session.epoch || !Modules.isOpen("galaxy") || !galaxy) return;
+    const ship = fleet().find((item) => item.id === id);
+    if (!ship) return;
+    showGalaxy();
+    routeShipID = id;
+    const points = ship.waypoints || [];
+    routeStops = points.slice(0, -1);
+    selected = points.at(-1) || ship.star;
+    viewedGalaxy = starGalaxy(ship.star);
+    body.classList.remove("inspector-hidden");
+    updateGalaxyPicker();
+    updateSystemPicker();
+    routePanel();
+    draw();
+    side.querySelector("#route-to")?.focus();
+  });
   reset.onclick = () => {
     camera[mode] = { zoom: 1, x: 0, y: 0 };
     draw();
@@ -2056,6 +2105,7 @@ export function initGalaxy() {
     route = [];
     activeRoute = [];
     routeStops = [];
+    routeShipID = null;
     routeKey = "";
     pendingFind = null;
     back.hidden = true;
