@@ -1,0 +1,29 @@
+{
+  "tag": "v0.31.15",
+  "builds": [
+    {
+      "file": "astra-journey-web-v0.31.15-linux-amd64",
+      "service": "web",
+      "goos": "linux",
+      "goarch": "amd64",
+      "goamd64": "v1",
+      "cgo_enabled": false,
+      "source_ref": null,
+      "source_commit": "87cc6ec66feb0974ed770710da82a662e663cee5",
+      "source_dirty": false,
+      "compiler": "go version go1.26.0 linux/amd64",
+      "build_label": "v0.31.15",
+      "sha256": "04e2e7ad2cd885f3607768e02f65d80b116f8a4120d7c4bfa19dfbc868ef6407"
+    }
+  ],
+  "web": {
+    "schema_version": 1,
+    "client_contract": "astra-web-v1",
+    "api_contract": "astra-api-v1",
+    "tag": "v0.31.15",
+    "revision": "a3a32ded783b9b2b6bb8ece91eef284848acfa4024209366712ba126b9364fd8",
+    "archive": "astra-journey-web-a3a32ded783b9b2b6bb8ece91eef284848acfa4024209366712ba126b9364fd8.zip",
+    "sha256": "f2b57e8d80e9bad85efcba86a3dadef8844548b53058d21a1f54c3d77b21da90",
+    "size": 509641
+  }
+}
