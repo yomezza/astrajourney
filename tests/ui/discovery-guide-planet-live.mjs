@@ -76,38 +76,30 @@ try {
   });
   const guide = page.locator("#window-guide");
   await guide.locator(".mode-c").waitFor();
-  await guide.getByRole("button", { name: /Планетарная экспедиция/ }).waitFor();
-  // Scroll a real dynamic game catalogue, then choose an already visible row.
-  await guide.locator(".c-index").evaluate((e) => {
-    e.scrollTop = e.scrollHeight - 220;
-  });
-  const before = await guide.locator(".c-index").evaluate((e) => e.scrollTop);
-  await guide.getByRole("button", { name: /Планетарная экспедиция/ }).click();
+  const search = guide.getByRole("searchbox", { name: "Поиск по базе знаний" });
+  const topics = guide.locator(".result-row");
+  const pages = guide.getByRole("navigation", { name: "Страницы тем" });
+  const back = guide.getByRole("button", { name: "← К списку тем" });
+  await pages.getByText(/^Страница 1 из [2-9]/).waitFor();
+  await search.fill("Планетарная экспедиция");
+  await topics.getByText("Планетарная экспедиция", { exact: true }).click();
   await guide
     .locator(".c-reading")
     .getByText("Серверноеусловиепоиска.", { exact: false })
     .waitFor();
-  assert.ok(
-    Math.abs(
-      (await guide.locator(".c-index").evaluate((e) => e.scrollTop)) - before,
-    ) < 3,
-    "selecting a topic reset index scroll",
-  );
   await guide
     .locator(".c-reading")
     .getByRole("button", { name: "В избранное", exact: true })
     .click();
+  await search.fill("");
   await guide.locator('.c-tabs [data-tab="favorites"]').click();
   assert.equal(await guide.locator(".result-row").count(), 1);
   await guide.locator('.c-tabs [data-tab="all"]').click();
-  await guide.locator(".c-big-search input").fill("Серверноеусловиепоиска");
-  await page.waitForFunction(
-    () => document.querySelectorAll("#window-guide .result-row").length === 1,
-  );
-  await guide.locator(".c-big-search input").fill("");
-  await page.waitForFunction(
-    () => document.querySelectorAll("#window-guide .result-row").length > 30,
-  );
+  await search.fill("Серверноеусловиепоиска");
+  await topics.getByText("Планетарная экспедиция", { exact: true }).waitFor();
+  assert.equal(await topics.count(), 1);
+  await search.fill("");
+  await pages.getByText(/^Страница 1 из [2-9]/).waitFor();
   for (const [width, height] of [
     [810, 550],
     [420, 580],
@@ -133,8 +125,9 @@ try {
     const { I18n } = await import(new URL("./core/i18n.js", document.querySelector('script[type="module"][src$="bootstrap.js"]').src));
     I18n.set("ru");
   });
-  await guide.getByRole("button", { name: /Планетарная экспедиция/ }).waitFor();
-  await guide.getByRole("button", { name: /Планетарная экспедиция/ }).click();
+  if (await back.isVisible()) await back.click();
+  await search.fill("Планетарная экспедиция");
+  await topics.getByText("Планетарная экспедиция", { exact: true }).click();
   await guide.locator(".c-reading").getByText("Серверноеусловиепоиска.", { exact: false }).waitFor();
   assert.equal(await guide.locator(".guide-fallback").count(), 0);
   assert.match(
@@ -250,7 +243,7 @@ try {
   assert.equal((await api("planet/visit")).state, "none");
   assert.deepEqual(errors, []);
   console.log(
-    "PASS real API/PG: Original C 810/420, scroll/favorites/body search, published Russian article, admin preview, full Planet Mode, preserved space geometry, one startup, F5 same visit, landing-only authorized return; no JS errors",
+    "PASS real API/PG: pilot guide at 810/420, topic pages/favorites/body search, published Russian article, admin preview, full Planet Mode, preserved space geometry, one startup, F5 same visit, landing-only authorized return; no JS errors",
   );
   await context.close();
 } finally {

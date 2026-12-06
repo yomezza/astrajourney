@@ -2,8 +2,10 @@ import { Session, RequestScope } from "../../core/session.js";
 import { I18n } from "../../core/i18n.js";
 import { Preferences } from "../../core/preferences.js";
 import { api } from "../../core/api.js";
+import { Format } from "../../core/format.js";
 import { UI, Modules } from "../../ui/runtime.js";
 import { notify } from "../../ui/feedback.js";
+import { pager } from "../../ui/pager.js";
 import { gameCards, renderGameArticle } from "./game-catalog.js";
 import { renderBlocks } from "./blocks.js";
 
@@ -13,17 +15,20 @@ const categories = {
   "game:objects": "Космические объекты",
   "game:technical": "Техническая информация",
 };
+const topicsPerPage = 10;
+
 export function createGuide({ roots, shipStats, filterShipyards }) {
   const root = roots.guide,
     n = UI.node,
     b = UI.button,
-    tr = (s) => I18n.t(s),
+    tr = (s, parameters) => I18n.t(s, parameters),
     requests = new RequestScope();
   let owner = null,
     nodes = null,
     query = "",
     tab = "all",
     category = "",
+    page = 1,
     selected = "game:resource:iron",
     favorites = new Set(),
     recent = [],
@@ -85,52 +90,72 @@ export function createGuide({ roots, shipStats, filterShipyards }) {
   function layout() {
     if (nodes && root.contains(nodes.body)) return;
     const body = n("div", undefined, "mode-c"),
-      hero = n("div", undefined, "c-hero"),
-      top = n("div", undefined, "c-hero-top"),
-      count = n("small", undefined, "tiny-caption"),
+      index = n("aside", undefined, "c-index"),
+      controls = n("div", undefined, "guide-controls"),
+      top = n("div", undefined, "guide-index-heading"),
+      count = n("small", undefined, "guide-count"),
       searchWrap = n("div", undefined, "c-big-search"),
       search = n("input"),
       tabs = n("div", undefined, "c-tabs"),
-      main = n("div", undefined, "c-main"),
-      index = n("aside", undefined, "c-index guide-scroll"),
+      categorySelect = n("select", undefined, "guide-category"),
+      list = n("div", undefined, "guide-topics guide-scroll"),
+      pages = n("nav", undefined, "guide-pages"),
+      reader = n("div", undefined, "guide-reader"),
       reading = n("div", undefined, "c-reading guide-scroll"),
-      chips = n("div", undefined, "c-category-chips"),
-      list = n("div");
+      back = b("← К списку тем", () => {
+        body.dataset.view = "list";
+        (list.querySelector(".result-row.active") ??
+          list.querySelector(".result-row") ?? search).focus();
+      });
+    back.className = "guide-back";
+    body.dataset.view = "list";
+    top.append(n("h2", tr("Темы")), count);
+    index.setAttribute("aria-label", tr("Темы"));
+    count.setAttribute("aria-live", "polite");
+    categorySelect.setAttribute("aria-label", tr("Категория тем"));
+    pages.setAttribute("aria-label", tr("Страницы тем"));
+    reading.setAttribute("role", "region");
+    reading.setAttribute("aria-label", tr("Текст статьи"));
     search.type = "search";
     search.value = query;
     search.placeholder = tr("Что вы хотите узнать?");
     search.setAttribute("aria-label", tr("Поиск по базе знаний"));
     search.oninput = () => {
       query = search.value;
+      searching.invalidate();
       searchHits = null;
-      drawList();
+      resetPage();
       clearTimeout(searchTimer);
       searchTimer = setTimeout(searchCMS, 220);
     };
-    top.append(n("strong", tr("База знаний пилота")), count);
-    searchWrap.append(n("span", "⌕"), search);
-    hero.append(top, searchWrap);
+    searchWrap.append(search);
+    categorySelect.onchange = () => {
+      category = categorySelect.value;
+      resetPage();
+    };
     for (const [value, title] of [
       ["all", "Все темы"],
       ["favorites", "Избранное"],
       ["recent", "Недавние"],
     ]) {
       const button = b(title, () => {
+        if (tab === value) return;
         tab = value;
-        drawList();
+        resetPage();
       });
       button.dataset.tab = value;
       tabs.append(button);
     }
-    index.append(chips, list);
-    main.append(index, reading);
-    body.append(hero, tabs, main);
+    controls.append(top, searchWrap, tabs, categorySelect);
+    index.append(controls, list, pages);
+    reader.append(back, reading);
+    body.append(index, reader);
     root.replaceChildren(body);
-    nodes = { body, count, search, tabs, index, reading, chips, list };
+    nodes = { body, count, tabs, reading, categorySelect, list, pages, articlePages: null };
     indexKey = readerKey = "";
   }
-  function filtered() {
-    let list = all();
+  function filtered(catalogue) {
+    let list = catalogue;
     const q = query.trim().toLocaleLowerCase(I18n.language);
     if (category) list = list.filter((v) => v.category_id === category);
     if (tab === "favorites") list = list.filter((v) => favorites.has(v.id));
@@ -153,49 +178,63 @@ export function createGuide({ roots, shipStats, filterShipyards }) {
           ),
     );
   }
-  function drawList() {
+  function resetPage() {
+    page = 1;
+    nodes.list.scrollTop = 0;
+    drawList();
+  }
+  function drawList({ reveal = false } = {}) {
     if (!nodes) return;
-    const list = filtered(),
-      key = JSON.stringify([
-        list,
-        query,
-        tab,
-        category,
-        [...favorites],
-        I18n.language,
-      ]);
-    nodes.count.textContent = all().length + " · " + tr("тем");
+    const catalogue = all(),
+      options = [...new Set(catalogue.map((v) => v.category_id))]
+        .map((id) => [id, categoryTitle(id)])
+        .sort((a, b) => a[1].localeCompare(b[1], I18n.language));
+    if (category && !options.some(([id]) => id === category)) {
+      category = "";
+      page = 1;
+    }
+    const list = filtered(catalogue),
+      pageCount = Math.max(1, Math.ceil(list.length / topicsPerPage)),
+      at = list.findIndex((v) => v.id === selected),
+      previousPage = page;
+    page = reveal && at >= 0 ? Math.floor(at / topicsPerPage) + 1 : Math.min(page, pageCount);
+    const offset = (page - 1) * topicsPerPage,
+      visible = list.slice(offset, offset + topicsPerPage),
+      key = JSON.stringify([visible, options, page, tab, I18n.language]);
+    const count = tr("Всего {count}", { count: Format.quantity(list.length) });
+    if (nodes.count.textContent !== count) nodes.count.textContent = count;
     for (const t of nodes.tabs.children) {
       t.classList.toggle("active", t.dataset.tab === tab);
       t.setAttribute("aria-pressed", String(t.dataset.tab === tab));
     }
+    const optionsKey = JSON.stringify(options);
+    if (nodes.categorySelect.dataset.options !== optionsKey) {
+      nodes.categorySelect.dataset.options = optionsKey;
+      nodes.categorySelect.replaceChildren(
+        ...[["", tr("Все категории")], ...options].map(([id, title]) => {
+          const option = n("option", title);
+          option.value = id;
+          return option;
+        }),
+      );
+      nodes.categorySelect.value = category;
+    }
     if (indexKey !== key) {
       indexKey = key;
-      const scroll = nodes.index.scrollTop;
-      nodes.chips.replaceChildren();
-      for (const id of ["", ...new Set(all().map((v) => v.category_id))]) {
-        const button = b(id ? categoryTitle(id) : "Все темы", () => {
-          category = id;
-          drawList();
-        });
-        button.className = "g-chip" + (category === id ? " active" : "");
-        nodes.chips.append(button);
-      }
+      const scroll = nodes.list.scrollTop;
       nodes.list.replaceChildren(
-        ...list.map((item) => {
+        ...visible.map((item) => {
           const button = b("", () => openArticle(item.id));
           button.className = "result-row";
           button.dataset.article = item.id;
           const text = n("span");
           text.append(
             n("strong", item.title),
-            n("small", item.summary || categoryTitle(item.category_id)),
+            n("small", categoryTitle(item.category_id)),
           );
-          button.append(
-            n("span", item.source === "game" ? "◆" : "◇", "result-code"),
-            text,
-            n("span", categoryTitle(item.category_id), "result-meta"),
-          );
+          const arrow = n("span", "›", "guide-topic-arrow");
+          arrow.setAttribute("aria-hidden", "true");
+          button.append(text, arrow);
           return button;
         }),
       );
@@ -216,15 +255,56 @@ export function createGuide({ roots, shipStats, filterShipyards }) {
         );
         nodes.list.append(empty);
       }
-      nodes.index.scrollTop = scroll;
+      nodes.list.scrollTop = previousPage === page ? scroll : 0;
     }
-    for (const row of nodes.list.children) {
+    drawTopicPages(pageCount);
+    for (const row of nodes.list.querySelectorAll(".result-row")) {
       row.classList.toggle("active", row.dataset.article === selected);
-      row.setAttribute(
-        "aria-pressed",
-        String(row.dataset.article === selected),
-      );
+      if (row.dataset.article === selected) row.setAttribute("aria-current", "true");
+      else row.removeAttribute("aria-current");
     }
+    drawArticlePages(list, at);
+  }
+  function drawTopicPages(pageCount) {
+    const key = page + "/" + pageCount;
+    if (nodes.pages.dataset.pages === key) return;
+    nodes.pages.dataset.pages = key;
+    nodes.pages.hidden = pageCount === 1;
+    nodes.pages.replaceChildren();
+    if (pageCount === 1) return;
+    const controls = pager({
+      page,
+      pages: pageCount,
+      label: tr("Страница {page} из {pages}", { page, pages: pageCount }),
+      change(next) {
+        const direction = next > page ? "lastElementChild" : "firstElementChild";
+        page = next;
+        nodes.list.scrollTop = 0;
+        drawList();
+        const controls = nodes.pages.firstElementChild;
+        const button = controls[direction];
+        (button.disabled ? controls.querySelector("button:enabled") : button).focus();
+      },
+    });
+    controls.firstElementChild.setAttribute("aria-label", tr("Предыдущая страница"));
+    controls.lastElementChild.setAttribute("aria-label", tr("Следующая страница"));
+    controls.querySelector("span").setAttribute("aria-live", "polite");
+    nodes.pages.append(controls);
+  }
+  function drawArticlePages(list, at) {
+    const navigation = nodes.articlePages;
+    if (!navigation) return;
+    const previous = list[at - 1], next = list[at + 1];
+    const key = JSON.stringify([at, list.length, previous?.id, next?.id]);
+    if (navigation.dataset.pages === key) return;
+    navigation.dataset.pages = key;
+    navigation.hidden = list.length < 2 || at < 0;
+    if (navigation.hidden) return;
+    navigation.replaceChildren(
+      b("← Предыдущая", () => openArticle(previous.id), !previous),
+      n("small", (at + 1) + " / " + list.length),
+      b("Следующая →", () => openArticle(next.id), !next),
+    );
   }
   function canonical(id) {
     id = { belt: "asteroids", ice: "ice-field", volcanic: "lava" }[id] || id;
@@ -237,10 +317,11 @@ export function createGuide({ roots, shipStats, filterShipyards }) {
       (id === "experience" ? "game:technical:experience" : id)
     );
   }
-  async function openArticle(id, { remember = true, force = false } = {}) {
+  async function openArticle(id, { remember = true, force = false, reveal = remember } = {}) {
     if (!Session.signedIn) return;
     account();
     layout();
+    const previous = selected;
     selected = canonical(id);
     const item = all().find((v) => v.id === selected);
     const epoch = Session.epoch;
@@ -248,19 +329,29 @@ export function createGuide({ roots, shipStats, filterShipyards }) {
       recent = [selected, ...recent.filter((v) => v !== selected)].slice(0, 50);
       save();
     }
-    drawList();
+    if (remember) nodes.body.dataset.view = "article";
+    drawList({ reveal });
     if (!item) {
+      ++articleToken;
+      readerKey = "";
+      nodes.articlePages = null;
       nodes.reading.replaceChildren(n("p", tr("Материал недоступен")));
       return;
     }
     const key = JSON.stringify([item, I18n.language, favorites.has(selected)]);
-    if (readerKey === key && !force) return;
+    if (readerKey === key && !force) {
+      if (remember) nodes.reading.querySelector(".guide-title")?.focus({ preventScroll: true });
+      return;
+    }
     readerKey = key;
     const token = ++articleToken;
-    const top = nodes.reading.scrollTop;
+    const top = previous === selected ? nodes.reading.scrollTop : 0;
     const pane = n("article", undefined, "article-pane"),
+      header = n("div", undefined, "guide-article-header"),
       line = n("div", undefined, "article-topline"),
-      actions = n("div", undefined, "article-actions");
+      heading = n("h2", item.title, "guide-title"),
+      content = n("div", undefined, "guide-article-content"),
+      pagination = n("nav", undefined, "reader-pagination");
     line.append(
       n("span", categoryTitle(item.category_id), "guide-eyebrow"),
       n(
@@ -280,23 +371,26 @@ export function createGuide({ roots, shipStats, filterShipyards }) {
           ? favorites.delete(item.id)
           : favorites.add(item.id);
         save();
-        drawList();
         openArticle(item.id, { remember: false, force: true });
+        nodes.reading.querySelector(".guide-favorite").focus({ preventScroll: true });
       },
     );
-    fav.classList.toggle("saved", favorites.has(selected));
+    fav.className = "guide-favorite";
     fav.setAttribute("aria-pressed", String(favorites.has(selected)));
-    actions.append(fav);
-    pane.append(
-      line,
-      n("h2", item.title, "guide-title"),
-      n("p", item.summary || "", "guide-summary"),
-      actions,
-    );
+    line.append(fav);
+    heading.tabIndex = -1;
+    header.append(line, heading);
+    if (item.summary) header.append(n("p", item.summary, "guide-summary"));
+    pagination.setAttribute("aria-label", tr("Соседние темы"));
+    pane.append(header, content, pagination);
     nodes.reading.replaceChildren(pane);
+    nodes.articlePages = pagination;
+    const list = filtered(all());
+    drawArticlePages(list, list.findIndex((v) => v.id === selected));
     nodes.reading.scrollTop = top;
+    if (remember) heading.focus({ preventScroll: true });
     if (item.source === "game")
-      renderGameArticle(pane, item, {
+      renderGameArticle(content, item, {
         shipStats,
         filterShipyards,
         open: openArticle,
@@ -317,14 +411,14 @@ export function createGuide({ roots, shipStats, filterShipyards }) {
         )
           return;
         if (article.fallback)
-          pane.append(
+          content.append(
             n(
               "p",
               tr("Перевод отсутствует: показана русская публикация"),
               "guide-fallback",
             ),
           );
-        renderBlocks(pane, article.blocks, { open: openArticle, assets });
+        renderBlocks(content, article.blocks, { open: openArticle, assets });
         const inlineTargets = new Set();
         const visit = (parts) => {
           for (const v of parts || []) {
@@ -335,7 +429,7 @@ export function createGuide({ roots, shipStats, filterShipyards }) {
         for (const block of article.blocks || []) visit(block.content);
         for (const media of article.media || []) {
           if (media.unavailable) {
-            pane.append(n("p", tr("Ресурс недоступен"), "muted"));
+            content.append(n("p", tr("Ресурс недоступен"), "muted"));
             continue;
           }
           if (
@@ -345,7 +439,7 @@ export function createGuide({ roots, shipStats, filterShipyards }) {
             continue;
           const asset = media.asset;
           if (asset && media.role === "hologram")
-            pane.append(
+            content.append(
               UI.hologram(
                 asset.path.replace(/^\//, ""),
                 media.caption || item.title,
@@ -362,19 +456,19 @@ export function createGuide({ roots, shipStats, filterShipyards }) {
               "";
             img.src =
               asset?.path || "/api/guide/media/" + media.uploaded_media_id;
-            pane.append(img);
+            content.append(img);
           }
         }
         if (article.related?.length) {
           const links = n("div", undefined, "article-links");
-          pane.append(n("h3", tr("Связанные материалы")), links);
+          content.append(n("h3", tr("Связанные материалы")), links);
           for (const v of article.related)
             links.append(b(v.title, () => openArticle(v.id)));
         }
       } catch (error) {
         if (token === articleToken && epoch === Session.epoch) {
           readerKey = "";
-          pane.append(
+          content.append(
             n("p", error.message, "error"),
             b("Повторить", () =>
               openArticle(item.id, { force: true, remember: false }),
@@ -383,18 +477,7 @@ export function createGuide({ roots, shipStats, filterShipyards }) {
         }
       }
     if (token !== articleToken || !pane.isConnected) return;
-    const list = filtered(),
-      at = list.findIndex((v) => v.id === selected),
-      previous = list[at - 1],
-      next = list[at + 1],
-      pagination = n("div", undefined, "reader-pagination");
-    pagination.append(
-      b("← Предыдущая", () => openArticle(previous.id), !previous),
-      n("small", at + 1 + " / " + list.length),
-      b("Следующая →", () => openArticle(next.id), !next),
-    );
-    pane.append(pagination);
-    nodes.reading.scrollTop = top;
+    if (top) nodes.reading.scrollTop = top;
   }
   async function searchCMS() {
     if (!query.trim() || !Session.signedIn) return;
@@ -464,7 +547,7 @@ export function createGuide({ roots, shipStats, filterShipyards }) {
       loadedAt = Date.now();
       drawList();
       if (changed || !readerKey)
-        await openArticle(selected, { remember: false, force: true });
+        await openArticle(selected, { remember: false, force: true, reveal: !readerKey });
     } catch (error) {
       if (task.current()) notify(error.message, "error");
     } finally {
@@ -495,6 +578,7 @@ export function createGuide({ roots, shipStats, filterShipyards }) {
     query = "";
     category = "";
     tab = "all";
+    page = 1;
     selected = "game:resource:iron";
     owner = null;
     nodes = null;

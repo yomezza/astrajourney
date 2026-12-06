@@ -143,7 +143,7 @@ export function renderGameArticle(
       tr(item.ship.name),
       "ship-model",
     );
-    article.append(model, n("p", tr(item.desc)));
+    article.append(model);
     shipStats(article, item.ship);
     article.append(
       b("Найти верфь", () => {
@@ -152,19 +152,23 @@ export function renderGameArticle(
       }),
     );
   } else if (item.resource) {
-    article.append(n("div", item.code, "guide-code"), n("p", tr(item.desc)));
-    row(article, "Источники", tr(item.resource.sources));
-    row(article, "Редкость", tr(item.resource.rarity));
-    row(article, "Применение", item.resource.uses.map(tr).join(" · "));
-    article.append(n("h3", tr("Связанные материалы")));
-    for (const r of d()
+    const facts = n("div", undefined, "guide-resource-facts");
+    article.append(n("div", item.code, "guide-code"), facts);
+    row(facts, "Источники", tr(item.resource.sources));
+    row(facts, "Редкость", tr(item.resource.rarity));
+    row(facts, "Применение", item.resource.uses.map(tr).join(" · "));
+    const related = d()
       .resources.filter(
         (r) =>
-          r.id !== item.id &&
+          r.id !== item.resource.id &&
           r.uses.some((tag) => item.resource.uses.includes(tag)),
       )
-      .slice(0, 5))
-      article.append(
+      .slice(0, 5);
+    if (!related.length) return;
+    const links = n("div", undefined, "article-links");
+    article.append(n("h3", tr("Связанные материалы")), links);
+    for (const r of related)
+      links.append(
         b(r.name, () => {
           open("game:resource:" + r.id);
         }),
@@ -173,7 +177,6 @@ export function renderGameArticle(
     const canvas = objectHologram({ kind: item.kind });
     article.append(
       canvas,
-      n("p", tr(item.desc)),
       n(
         "p",
         tr(
