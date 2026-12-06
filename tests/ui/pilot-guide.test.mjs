@@ -1,0 +1,77 @@
+import assert from "node:assert/strict";
+import { test } from "node:test";
+import { game } from "./harness.mjs";
+
+test("the guide pages filtered topics and keeps its place between the list and the reader", async (t) => {
+  const g = await game(t, { signedIn: true });
+  const { page } = g;
+  await g.ready();
+  await page.locator('#sidebar [data-open="guide"]').click();
+  const guide = page.locator("#pilot-outlet #window-guide");
+  const topics = guide.locator(".result-row");
+  const reader = guide.getByRole("region", { name: "Текст статьи" });
+  const pages = guide.getByRole("navigation", { name: "Страницы тем" });
+  const next = pages.getByRole("button", { name: "Следующая страница" });
+  const previous = pages.getByRole("button", { name: "Предыдущая страница" });
+  const search = guide.getByRole("searchbox", { name: "Поиск по базе знаний" });
+  const category = guide.getByRole("combobox", { name: "Категория тем" });
+  await pages.getByText("Страница 1 из 2").waitFor();
+  assert.equal(await topics.count(), 10);
+  assert.equal(await previous.isDisabled(), true);
+  const pagerBox = await pages.boundingBox();
+  const footerBox = await page.locator("body > footer").boundingBox();
+  assert.ok(pagerBox.y + pagerBox.height <= footerBox.y, "the terminal footer must leave the page controls visible");
+  const initial = await reader.locator(".guide-title").textContent();
+  await next.click();
+  await pages.getByText("Страница 2 из 2").waitFor();
+  assert.equal(await next.isDisabled(), true);
+  assert.equal(await page.evaluate(() => document.activeElement.getAttribute("aria-label")), "Предыдущая страница");
+  assert.equal(await topics.count(), 4);
+  assert.equal(await reader.locator(".guide-title").textContent(), initial);
+
+  await guide.locator('.result-row[data-article="game:object:station"]').click();
+  await reader.getByRole("heading", { name: "Орбитальная станция" }).waitFor();
+  await reader.getByRole("button", { name: "В избранное", exact: true }).click();
+  await guide.getByRole("button", { name: "Избранное", exact: true }).click();
+  assert.equal(await topics.count(), 1);
+  assert.equal(await pages.isVisible(), false);
+  assert.equal(await guide.locator('.result-row[aria-current="true"]').count(), 1);
+
+  await guide.getByRole("button", { name: "Все темы", exact: true }).click();
+  await pages.getByText("Страница 1 из 2").waitFor();
+  await next.click();
+  await search.fill("Железо");
+  assert.equal(await topics.count(), 1);
+  assert.equal(await pages.isVisible(), false);
+  assert.equal(await topics.first().getAttribute("data-article"), "game:resource:iron");
+  await search.fill("");
+  await pages.getByText("Страница 1 из 2").waitFor();
+  await next.click();
+  await category.selectOption("game:objects");
+  assert.equal(await topics.count(), 10);
+  assert.equal(await pages.isVisible(), false);
+  await category.selectOption("");
+  await pages.getByText("Страница 1 из 2").waitFor();
+
+  await page.setViewportSize({ width: 390, height: 844 });
+  const back = guide.getByRole("button", { name: "← К списку тем" });
+  await back.click();
+  await next.click();
+  await guide.locator('.result-row[data-article="game:object:station"]').click();
+  await reader.getByRole("heading", { name: "Орбитальная станция" }).waitFor();
+  assert.equal(await topics.first().isVisible(), false);
+  assert.equal(await reader.locator(".guide-title").evaluate((el) => el === document.activeElement), true);
+  await back.click();
+  await pages.getByText("Страница 2 из 2").waitFor();
+  assert.equal(await guide.locator('.result-row[aria-current="true"]').evaluate((el) => el === document.activeElement), true);
+  assert.equal(await reader.isVisible(), false);
+  const mobilePagerBox = await pages.boundingBox();
+  assert.ok(mobilePagerBox.y + mobilePagerBox.height <= 844, "the page controls must fit on the mobile screen");
+
+  await previous.click();
+  await topics.last().click();
+  await reader.getByRole("button", { name: "Следующая →", exact: true }).click();
+  await back.click();
+  await pages.getByText("Страница 2 из 2").waitFor();
+  assert.equal(await topics.first().getAttribute("aria-current"), "true");
+});
