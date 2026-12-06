@@ -30,7 +30,7 @@ import (
 	"github.com/yomezza/cosmosimulator/internal/webbundle"
 )
 
-const Version = "0.31.13"
+const Version = "0.31.15"
 
 type Config struct {
 	Address, StorageRoot, CosmicURL, CDNURL, PlanetURL, ChatURL, Repository, ReleaseTag string
