@@ -28,6 +28,9 @@ for (const [label, viewport, deviceScaleFactor] of [
     assert.ok(flight.x > mapBox.x + mapBox.width && flight.y < mapBox.y);
     assert.ok(flight.x + flight.width <= viewport.width);
     assert.equal(await page.evaluate(() => document.documentElement.scrollWidth), viewport.width);
+    const mapFooter = await atlas.locator(".pilot-map-footer").boundingBox();
+    const statusBar = await page.locator("body > footer").boundingBox();
+    assert.ok(mapFooter.y + mapFooter.height <= statusBar.y, "the terminal footer must leave the map legend visible");
 
     await mapModes.getByRole("button", { name: "Галактика", exact: true }).click();
     await atlas.locator('[data-map-mode="galaxy"]').waitFor();

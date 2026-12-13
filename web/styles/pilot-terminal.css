@@ -691,8 +691,27 @@ body:has(#game:not([hidden])) #sidebar button[data-pilot-section]:not([aria-curr
     grid-template-columns: minmax(0, 1fr) clamp(250px, 10.5vw, 350px);
   }
 
+  #window-galaxy.pilot-map-page > .galaxy-content:not(.planet-open) {
+    display: flex;
+    flex-direction: column;
+    height: max(540px, calc(100dvh - var(--header) - 60px));
+  }
+
+  #window-galaxy.pilot-map-page .atlas-header { flex: none; }
+  #window-galaxy.pilot-map-page .map-workspace { grid-template-rows: minmax(0, 1fr); }
+
+  .pilot-map-panel {
+    display: flex;
+    flex-direction: column;
+    align-self: stretch;
+    min-height: 0;
+  }
+
+  .pilot-map-panel > :not(.map-canvas-wrap) { flex-shrink: 0; }
+
   #window-galaxy.pilot-map-page .map-canvas-wrap {
-    height: max(360px, calc(100dvh - var(--header) - 245px));
+    flex: 1;
+    height: auto;
   }
 
   #window-galaxy.pilot-map-page .map-inspector { max-height: clamp(490px, 52dvh, 900px); }
