@@ -299,8 +299,8 @@ body:has(#game:not([hidden])) main {
   padding-top: calc(var(--header) + 18px);
 }
 @media (min-width: 761px) {
-  body:has(#game:not([hidden])) #sidebar:not(.collapsed) { width: 211px; }
-  body:has(#game:not([hidden])):has(#sidebar:not([hidden],.collapsed)) main { margin-left: 211px; }
+  body:has(#game:not([hidden])) #sidebar:not(.collapsed) { width: var(--pilot-sidebar-width, 211px); }
+  body:has(#game:not([hidden])):has(#sidebar:not([hidden],.collapsed)) main { margin-left: var(--pilot-sidebar-width, 211px); }
 }
 #sidebar .pilot-nav-tools {
   display: grid;
@@ -661,6 +661,66 @@ body:has(#game:not([hidden])) #sidebar button[data-pilot-section]:not([aria-curr
   #window-galaxy.pilot-map-page .map-canvas-wrap { height: clamp(300px, 55dvh, 530px); }
 }
 
+@media (min-width: 801px) and (max-width: 1600px) and (max-height: 900px) {
+  body:has(#game:not([hidden])) { --pilot-sidebar-width: clamp(174px, 14vw, 196px); }
+  body:has(#game:not([hidden])) > main {
+    padding-inline: clamp(12px, 1.5vw, 24px);
+    padding-top: calc(var(--header) + 10px);
+  }
+
+  body:has(#game:not([hidden])) #sidebar {
+    padding-block: 6px;
+    overscroll-behavior: contain;
+  }
+
+  body:has(#game:not([hidden])) #sidebar :is(button[data-nav],summary) {
+    height: 31px;
+    min-height: 31px;
+    margin-bottom: 0;
+    padding-block: 3px;
+  }
+
+  #sidebar .matrix-nav-group { padding-block: 6px 2px; }
+
+  .pilot-heading { padding-block: 10px 12px; }
+
+  #window-galaxy.pilot-map-page {
+    --pilot-map-min-height: 380px;
+    --pilot-map-viewport-offset: 52px;
+  }
+
+  #window-galaxy.pilot-map-page .atlas-header { padding-bottom: 11px; }
+  #window-galaxy.pilot-map-page .map-workspace:not(.inspector-hidden) {
+    grid-template-columns: minmax(0, 1fr) clamp(220px, 21vw, 268px);
+    gap: 9px;
+  }
+
+  .pilot-map-panel-head { min-height: 44px; padding-block: 5px; }
+  .pilot-selection-image { height: clamp(72px, 13dvh, 105px); }
+
+  .pilot-map-details {
+    align-self: stretch;
+    grid-template-rows: minmax(0, auto) minmax(112px, 1fr);
+    min-height: 0;
+    gap: 8px;
+  }
+
+  #window-galaxy.pilot-map-page .atlas-selection {
+    min-height: 0;
+    overflow-y: auto;
+  }
+
+  #window-galaxy.pilot-map-page .map-inspector {
+    min-height: 0;
+    max-height: none;
+    overscroll-behavior: contain;
+  }
+
+  #pilot-outlet > #window-guide.pilot-embedded[open] > .module-content {
+    height: max(280px, calc(100dvh - var(--header) - 155px));
+  }
+}
+
 @media (min-width: 2100px), (min-width: 1760px) and (min-aspect-ratio: 21/9) {
   body:has(#game:not([hidden])) > main { max-width: none; }
 
@@ -691,10 +751,23 @@ body:has(#game:not([hidden])) #sidebar button[data-pilot-section]:not([aria-curr
     grid-template-columns: minmax(0, 1fr) clamp(250px, 10.5vw, 350px);
   }
 
+  #window-galaxy.pilot-map-page .map-inspector { max-height: clamp(490px, 52dvh, 900px); }
+
+  #window-galaxy.pilot-map-page .planet-canvas-wrap {
+    height: max(420px, calc(100dvh - var(--header) - 250px));
+  }
+}
+
+@media (min-width: 2100px),
+       (min-width: 1760px) and (min-aspect-ratio: 21/9),
+       (min-width: 801px) and (max-width: 1600px) and (max-height: 900px) {
   #window-galaxy.pilot-map-page > .galaxy-content:not(.planet-open) {
     display: flex;
     flex-direction: column;
-    height: max(540px, calc(100dvh - var(--header) - 60px));
+    height: max(
+      var(--pilot-map-min-height, 540px),
+      calc(100dvh - var(--header) - var(--pilot-map-viewport-offset, 60px))
+    );
   }
 
   #window-galaxy.pilot-map-page .atlas-header { flex: none; }
@@ -714,9 +787,4 @@ body:has(#game:not([hidden])) #sidebar button[data-pilot-section]:not([aria-curr
     height: auto;
   }
 
-  #window-galaxy.pilot-map-page .map-inspector { max-height: clamp(490px, 52dvh, 900px); }
-
-  #window-galaxy.pilot-map-page .planet-canvas-wrap {
-    height: max(420px, calc(100dvh - var(--header) - 250px));
-  }
 }

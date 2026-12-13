@@ -41,6 +41,13 @@ try {
     return map.clientWidth > 3500 && map.width === map.clientWidth;
   });
   await page.screenshot({ path: new URL("galaxy-32x9.png", screenshots).pathname });
+  await page.setViewportSize({ width: 1366, height: 768 });
+  await page.locator("#current-system-map").click();
+  await page.locator('#window-galaxy [data-map-mode="system"]').waitFor();
+  const mapFooter = await page.locator("#window-galaxy .pilot-map-footer").boundingBox();
+  const statusBar = await page.locator("body > footer").boundingBox();
+  assert.ok(mapFooter.y + mapFooter.height < statusBar.y, "the map legend fits on a laptop");
+  await page.screenshot({ path: new URL("system-laptop.png", screenshots).pathname });
   await page.setViewportSize({ width: 1440, height: 1000 });
   const api = async (path, body) =>
     page.evaluate(
