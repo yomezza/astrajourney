@@ -22,7 +22,8 @@ jobs:
           tag = os.environ['RELEASE_TAG']
           manifest = json.loads(Path(f'downloads/astra-journey-{tag}-build.json').read_text())
           services = {build['service'] for build in manifest['builds']}
-          assert services and services <= {'cosmos','planet','chat','cdn','web'}
+          web_only = not services and 'web' in manifest and 'assets' not in manifest
+          assert web_only or (services and services <= {'cosmos','planet','chat','cdn','web'})
           assert manifest['tag'] == tag
           with open(os.environ['GITHUB_OUTPUT'], 'a') as output:
               output.write(f"graphics={str('assets' in manifest).lower()}\n")
@@ -69,6 +70,25 @@ jobs:
           manifest_path = Path(f'downloads/astra-journey-{tag}-build.json')
           manifest = json.loads(manifest_path.read_text())
           services = {build['service'] for build in manifest['builds']}
+          if not services:
+              archive = Path('downloads', manifest['web']['archive'])
+              index = Path('downloads/astra-journey-web.json')
+              assert manifest['web'] == json.loads(index.read_text())
+              sums = Path(os.environ['RUNNER_TEMP'], 'SHA256SUMS')
+              with sums.open('w') as stream:
+                  subprocess.run(['sha256sum', archive.name, index.name], cwd=index.parent, stdout=stream, check=True)
+              files = [str(archive), str(index), str(sums)]
+              draft = subprocess.run(['gh','release','view',tag,'--json','isDraft','--jq','.isDraft'],
+                                     capture_output=True, text=True)
+              if draft.returncode == 0:
+                  assert draft.stdout.strip() == 'true', 'release already published'
+                  subprocess.run(['gh','release','upload',tag,*files], check=True)
+                  subprocess.run(['gh','release','edit',tag,'--draft=false','--latest=false'], check=True)
+              else:
+                  subprocess.run(['gh','release','create',tag,*files,'--verify-tag','--latest=false',
+                                  '--title',f'Astra Journey Web {tag}',
+                                  '--notes-file',f'release-notes/{tag}.md'], check=True)
+              raise SystemExit(0)
           files = [str(Path('downloads',build['file'])) for build in manifest['builds']]
           files += [str(manifest_path),'downloads/SHA256SUMS']
           for key,index in [('assets','astra-journey-assets.json'),('web','astra-journey-web.json')]:

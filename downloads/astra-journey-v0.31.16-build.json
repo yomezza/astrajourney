@@ -1,0 +1,14 @@
+{
+  "tag": "v0.31.16",
+  "builds": [],
+  "web": {
+    "schema_version": 1,
+    "client_contract": "astra-web-v1",
+    "api_contract": "astra-api-v1",
+    "tag": "v0.31.16",
+    "revision": "0fc5b217b6cc233976bfcde012072ca1f7455bcef22b07d001b96fafd82f3dc6",
+    "archive": "astra-journey-web-0fc5b217b6cc233976bfcde012072ca1f7455bcef22b07d001b96fafd82f3dc6.zip",
+    "sha256": "5c7f75d934a6bd5ac4ba832c8d26d89492c6cb4ca3ff9359da225c63c16f6718",
+    "size": 510734
+  }
+}
