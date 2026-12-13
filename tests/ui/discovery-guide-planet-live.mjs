@@ -33,6 +33,15 @@ try {
   await page.goto(base.href);
   await page.locator("#game").waitFor({ state: "visible" });
   await page.locator("#startup-screen").waitFor({ state: "hidden" });
+  await page.setViewportSize({ width: 5120, height: 1440 });
+  await page.locator('#sidebar [data-open="galaxy"]').click();
+  await page.locator('#window-galaxy [data-map-mode="galaxy"]').waitFor();
+  await page.waitForFunction(() => {
+    const map = document.getElementById("galaxy-map");
+    return map.clientWidth > 3500 && map.width === map.clientWidth;
+  });
+  await page.screenshot({ path: new URL("galaxy-32x9.png", screenshots).pathname });
+  await page.setViewportSize({ width: 1440, height: 1000 });
   const api = async (path, body) =>
     page.evaluate(
       async ({ path, body }) => {
@@ -189,8 +198,14 @@ try {
   );
   const first = await api("planet/visit");
   assert.equal(first.state, "active");
+  await page.setViewportSize({ width: 3840, height: 2160 });
+  await page.waitForFunction(() => {
+    const surface = document.querySelector("#planet-host .visit-canvas");
+    return surface.clientWidth > 3700 && surface.clientHeight > 2000 &&
+      surface.width === surface.clientWidth && surface.height === surface.clientHeight;
+  });
   await host.screenshot({
-    path: new URL("planet-mode.png", screenshots).pathname,
+    path: new URL("planet-mode-4k.png", screenshots).pathname,
   });
   await page.reload();
   await host.locator('canvas[data-ready="true"]').waitFor({ state: "visible" });

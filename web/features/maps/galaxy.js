@@ -1,6 +1,7 @@
 import { routeWarning } from "../fleet/activity.js";
 import { createCartography } from "./cartography.js";
 import { sceneLoop } from "../../core/scene-loop.js";
+import { resizeMapCanvas } from "../../core/map-canvas.js";
 import { openPlanet } from "../planet/loader.js";
 import { adminPlanetSurface } from "../planet/loader.js";
 import { assetURL } from "../../core/assets.js";
@@ -817,17 +818,10 @@ export function initGalaxy() {
       fleet().some((ship) => ship.star > galaxy.stars.length)
     )
       return;
-    const ratio = devicePixelRatio || 1,
-      w = canvas.clientWidth,
+    const w = canvas.clientWidth,
       h = canvas.clientHeight;
     if (!w || !h) return;
-    if (
-      canvas.width !== Math.round(w * ratio) ||
-      canvas.height !== Math.round(h * ratio)
-    ) {
-      canvas.width = w * ratio;
-      canvas.height = h * ratio;
-    }
+    const ratio = resizeMapCanvas(canvas, w, h);
     ctx.lineWidth = 1;
     ctx.setLineDash([]);
     ctx.shadowBlur = 0;

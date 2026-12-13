@@ -660,3 +660,63 @@ body:has(#game:not([hidden])) #sidebar button[data-pilot-section]:not([aria-curr
   #window-galaxy.pilot-map-page .atlas-header { align-items: start; }
   #window-galaxy.pilot-map-page .map-canvas-wrap { height: clamp(300px, 55dvh, 530px); }
 }
+
+@media (min-width: 2100px), (min-width: 1760px) and (min-aspect-ratio: 21/9) {
+  body:has(#game:not([hidden])) > main { max-width: none; }
+
+  #game:has(#pilot-page[data-section]:where(:not([data-section="galaxy"], [data-section="system"]))) {
+    max-width: 2560px;
+    margin-inline: auto;
+  }
+
+  #game:has(#pilot-page:is([data-section="guide"], [data-section="settings"], [data-section="profile"], [data-section="ideas"])) {
+    max-width: 1440px;
+  }
+
+  #pilot-outlet > #window-guide .article-pane { max-width: 78ch; }
+
+  #pilot-page:is([data-section="galaxy"], [data-section="system"]):not(:has(.planet-open)) {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) clamp(244px, 11vw, 350px);
+    align-items: start;
+    gap: 16px;
+  }
+
+  #pilot-page:not(:has(.planet-open)) > #pilot-flight-cards {
+    grid-template-columns: minmax(0, 1fr);
+    margin: 0;
+  }
+
+  #window-galaxy.pilot-map-page .map-workspace:not(.inspector-hidden) {
+    grid-template-columns: minmax(0, 1fr) clamp(250px, 10.5vw, 350px);
+  }
+
+  #window-galaxy.pilot-map-page > .galaxy-content:not(.planet-open) {
+    display: flex;
+    flex-direction: column;
+    height: max(540px, calc(100dvh - var(--header) - 60px));
+  }
+
+  #window-galaxy.pilot-map-page .atlas-header { flex: none; }
+  #window-galaxy.pilot-map-page .map-workspace { grid-template-rows: minmax(0, 1fr); }
+
+  .pilot-map-panel {
+    display: flex;
+    flex-direction: column;
+    align-self: stretch;
+    min-height: 0;
+  }
+
+  .pilot-map-panel > :not(.map-canvas-wrap) { flex-shrink: 0; }
+
+  #window-galaxy.pilot-map-page .map-canvas-wrap {
+    flex: 1;
+    height: auto;
+  }
+
+  #window-galaxy.pilot-map-page .map-inspector { max-height: clamp(490px, 52dvh, 900px); }
+
+  #window-galaxy.pilot-map-page .planet-canvas-wrap {
+    height: max(420px, calc(100dvh - var(--header) - 250px));
+  }
+}

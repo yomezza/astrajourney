@@ -1,6 +1,7 @@
 import { buildingKeys, createBuildingMode } from "./building.js";
 import { keyboardMovement } from "./keyboard.js";
 import { I18n } from "../../core/i18n.js";
+import { resizeMapCanvas } from "../../core/map-canvas.js";
 import { acquireArt, drawSprite } from "./scene-art.js";
 import { makeGround, groundKeys } from "./scene-ground.js";
 import { createVisual, createSceneSprites } from "./scene-actors.js";
@@ -91,7 +92,6 @@ export async function createController(
   let zoom = 16,
     width = 1,
     height = 1,
-    ratio = 1,
     stopped = false,
     raf,
     follow = true,
@@ -116,9 +116,6 @@ export async function createController(
     const r = canvas.getBoundingClientRect();
     width = Math.max(1, r.width);
     height = Math.max(1, r.height);
-    ratio = Math.min(2, devicePixelRatio || 1);
-    canvas.width = Math.round(width * ratio);
-    canvas.height = Math.round(height * ratio);
   };
   const observer = new ResizeObserver(resize);
   observer.observe(canvas);
@@ -277,6 +274,7 @@ export async function createController(
       cam.x += (player.x + offset.x - cam.x) * 0.2;
       cam.y += (player.y + offset.y - cam.y) * 0.2;
     }
+    const ratio = resizeMapCanvas(canvas, width, height, 2);
     ctx.setTransform(ratio, 0, 0, ratio, 0, 0);
     ctx.clearRect(0, 0, width, height);
     ctx.translate(width / 2 - cam.x * zoom, height / 2 - cam.y * zoom);
