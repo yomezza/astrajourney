@@ -2,9 +2,9 @@
   "schema_version": 1,
   "client_contract": "astra-web-v1",
   "api_contract": "astra-api-v1",
-  "tag": "v0.31.16",
-  "revision": "0fc5b217b6cc233976bfcde012072ca1f7455bcef22b07d001b96fafd82f3dc6",
-  "archive": "astra-journey-web-0fc5b217b6cc233976bfcde012072ca1f7455bcef22b07d001b96fafd82f3dc6.zip",
-  "sha256": "5c7f75d934a6bd5ac4ba832c8d26d89492c6cb4ca3ff9359da225c63c16f6718",
-  "size": 510734
+  "tag": "v0.31.17",
+  "revision": "25d4d0032e050018be125bd131a3dde6d8bc78130b258fa3b034aaeab565f19a",
+  "archive": "astra-journey-web-25d4d0032e050018be125bd131a3dde6d8bc78130b258fa3b034aaeab565f19a.zip",
+  "sha256": "7a60d111e56212fb931f683d12067c31a8062415068fc1260c31ef0fd011bef2",
+  "size": 511594
 }
