@@ -19,7 +19,14 @@ const mime = {
 // There is intentionally no configurable target URL, database or remote service.
 export async function game(
   t,
-  { signedIn = false, role = "player", storage = {}, faults = [] } = {},
+  {
+    signedIn = false,
+    role = "player",
+    storage = {},
+    faults = [],
+    viewport = { width: 1440, height: 1000 },
+    deviceScaleFactor = 1,
+  } = {},
 ) {
   const allowed = new Set(await readdir(web, { recursive: true }));
   const unexpected = [],
@@ -73,7 +80,8 @@ export async function game(
       : {}),
   });
   context = await browser.newContext({
-    viewport: { width: 1440, height: 1000 },
+    viewport,
+    deviceScaleFactor,
     serviceWorkers: "block",
   });
   await context.addInitScript((values) => {

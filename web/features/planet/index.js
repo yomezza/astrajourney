@@ -1,5 +1,6 @@
 import { ART_PATHS } from "./art-pack.js";
 import { uuid } from "../../core/uuid.js";
+import { resizeMapCanvas } from "../../core/map-canvas.js";
 import { openVisit } from "./visit.js";
 import { mountColonyCatalog, clearColonyCatalog } from "./colony-catalog.js";
 import { world, loadWorld } from "../../core/world-store.js";
@@ -122,9 +123,7 @@ export function initPlanet() {
     const w = canvas.clientWidth,
       h = canvas.clientHeight;
     if (!w || !h) return;
-    const ratio = devicePixelRatio || 1;
-    canvas.width = Math.round(w * ratio);
-    canvas.height = Math.round(h * ratio);
+    const ratio = resizeMapCanvas(canvas, w, h);
     const ctx = canvas.getContext("2d");
     ctx.setTransform(ratio, 0, 0, ratio, 0, 0);
     ctx.fillStyle = "#0d1923";
